@@ -1,6 +1,4 @@
 import os, re, base64, threading
-from io import BytesIO
-from PIL import Image as PILImage
 import requests
 
 from kivy.app import App
@@ -37,40 +35,29 @@ class SkyDaTAndroid(App):
 
         root = FloatLayout()
 
-        # Фоновая рамка
         if os.path.exists("border.png"):
             bg = Image(source="border.png", allow_stretch=True, keep_ratio=False, size_hint=(1, 1), pos_hint={"x": 0, "y": 0})
             root.add_widget(bg)
 
-        # Рабочий контейнер внутри рамки
         inner = BoxLayout(
             orientation="vertical",
-            size_hint=(0.89, 0.92),
+            size_hint=(0.88, 0.91),
             pos_hint={"center_x": 0.5, "center_y": 0.5},
             spacing=6
         )
 
-        # Верхняя панель
         top = BoxLayout(size_hint_y=None, height="46dp", spacing=4)
-        btn_reset = Button(text="● СБРОС", background_normal="", background_color=(0.18, 0.49, 0.20, 1), bold=True)
-        btn_reset.bind(on_release=self.reset_chat)
-
-        btn_file = Button(text="📎 Файл", background_normal="", background_color=(0.54, 0.20, 0.14, 1), bold=True)
-        btn_file.bind(on_release=self.pick_file)
-
-        btn_paste = Button(text="📋 Вставить", background_normal="", background_color=(0.36, 0.25, 0.20, 1), bold=True)
-        btn_paste.bind(on_release=lambda x: self.entry.insert_text(Clipboard.paste() or ""))
-
-        btn_save = Button(text="💾 В work", background_normal="", background_color=(0.16, 0.29, 0.39, 1), bold=True)
-        btn_save.bind(on_release=self.save_dialog)
-
-        top.add_widget(btn_reset)
-        top.add_widget(btn_file)
-        top.add_widget(btn_paste)
-        top.add_widget(btn_save)
+        for label, color, cmd in [
+            ("● СБРОС", (0.18, 0.49, 0.20, 1), self.reset_chat),
+            ("📎 Файл", (0.54, 0.20, 0.14, 1), self.pick_file),
+            ("📋 Вставить", (0.36, 0.25, 0.20, 1), lambda x: self.entry.insert_text(Clipboard.paste() or "")),
+            ("💾 В work", (0.16, 0.29, 0.39, 1), self.save_dialog),
+        ]:
+            b = Button(text=label, background_normal="", background_color=color, bold=True, font_size="14sp")
+            b.bind(on_release=cmd)
+            top.add_widget(b)
         inner.add_widget(top)
 
-        # Пергаментный лист диалога
         self.chat = TextInput(
             text="🔱 Намаскарам, Брахмадев! SkyDaT готов к работе.\n\n",
             readonly=True,
@@ -82,7 +69,6 @@ class SkyDaTAndroid(App):
         )
         inner.add_widget(self.chat)
 
-        # Нижняя панель ввода
         bottom = BoxLayout(size_hint_y=None, height="64dp", spacing=6)
         self.entry = TextInput(
             hint_text="Напиши задачу или команду...",
@@ -178,16 +164,14 @@ class SkyDaTAndroid(App):
         if fpath and os.path.exists(fpath):
             ext = os.path.splitext(fpath)[1].lower()
             if ext in [".png", ".jpg", ".jpeg", ".webp"]:
-                img = PILImage.open(fpath).convert("RGB")
-                img.thumbnail((1280, 1280))
-                buf = BytesIO()
-                img.save(buf, format="JPEG", quality=80)
-                b64 = base64.b64encode(buf.getvalue()).decode("utf-8")
+                with open(fpath, "rb") as f:
+                    b64 = base64.b64encode(f.read()).decode("utf-8")
+                mime = "image/png" if ext == ".png" else "image/jpeg"
                 req_messages[-1] = {
                     "role": "user",
                     "content": [
                         {"type": "text", "text": text or "Посмотри это изображение"},
-                        {"type": "image_url", "image_url": {"url": f"data:image/jpeg;base64,{b64}"}}
+                        {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}}
                     ]
                 }
             else:
