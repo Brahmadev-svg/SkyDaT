@@ -1,5 +1,5 @@
 from kivy.uix.scrollview import ScrollView
-from ui_cards import make_card, build_symbol_drawer, pick_font_for_text, FONT_FILE, BASE_DIR
+from ui_cards import make_card, build_symbol_drawer, pick_font_for_entry, FONT_FILE, BASE_DIR
 import sys, traceback
 
 
@@ -266,10 +266,10 @@ class SkyDaTAndroid(App):
             foreground_color=(0.169, 0.129, 0.094, 1),
             font_size="16sp",
         )
-        self.entry.bind(text=lambda inst, val: setattr(inst, "font_name", pick_font_for_text(val)))
+        self.entry.bind(text=lambda inst, val: setattr(inst, "font_name", pick_font_for_entry(val)))
 
         self.drawer = build_symbol_drawer(self.entry)
-        self.drawer.height = dp(156)
+        self.drawer.height = dp(158)
         self.drawer.opacity = 1
         self.drawer.disabled = False
 
