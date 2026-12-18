@@ -4,7 +4,7 @@ import sys, traceback
 def _skydat_excepthook(exc_type, exc_value, exc_tb):
     msg = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
     for p in (
-        "/storage/emulated/0/Documents/work/crash.log",
+        "/storage/emulated/0/Documents/interdat/crash.log",
         "/storage/emulated/0/Download/skydat_crash.log",
     ):
         try:
@@ -32,7 +32,7 @@ from kivy.uix.popup import Popup
 from kivy.uix.filechooser import FileChooserListView
 from kivy.core.clipboard import Clipboard
 
-WORK_DIR = "/storage/emulated/0/Documents/work"
+WORK_DIR = "/storage/emulated/0/Documents/interdat"
 CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
 
 DEFAULT_CONFIG = {
@@ -45,7 +45,7 @@ DEFAULT_CONFIG = {
 SYSTEM_PROMPT = (
     "Ты — соавтор и технический ассистент проекта «Летопись Пробуждения» • Том VI. "
     "Автор: ДживанМукта Ата Брахмадев (Сергеев Сергей Владимирович). "
-    "Среда: Android / Termux, папка /storage/emulated/0/Documents/work, чистый Python и Pillow (НИКОГДА не используй magick/ImageMagick). Отвечай кратко, давай чистый рабочий код. "
+    "Среда: Android / Termux, папка /storage/emulated/0/Documents/interdat, чистый Python и Pillow (НИКОГДА не используй magick/ImageMagick). Отвечай кратко, давай чистый рабочий код. "
     "Правила: всегда используй букву «Ё», сохраняй санскритские термины, выдавай код цельными блоками."
 )
 
