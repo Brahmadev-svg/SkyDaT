@@ -6,14 +6,12 @@ from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.core.clipboard import Clipboard
 
-# Жёстко берём упакованный в APK DejaVuSans.ttf по абсолютному пути рядом с main.py
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 _local_font = os.path.join(BASE_DIR, "DejaVuSans.ttf")
 FONT_FILE = _local_font if os.path.exists(_local_font) else "DejaVuSans.ttf"
 
-# Проверенные глифы из DejaVuSans.ttf (ни одного пустого квадрата!)
 QUICK_SYMBOLS = [
-    "Ѣ", "ѣ", "Ѧ", "Ѫ", "Ѳ", "Ѵ", "۞", "☸",
+    "Ѣ", "ѣ", "Ѧ", "Ѫ", "Ѳ", "Ѵ", "Ѿ", "☸",
     "☀", "☽", "★", "✦", "❖", "❀", "✿", "⚛",
     "♥", "⚡", "☯", "∞", "⚜", "⚔", "♫", "✓"
 ]
@@ -22,7 +20,7 @@ EMOJI_FALLBACK = {
     "✨": "✦", "🌟": "★", "💫": "✧", "⭐": "★",
     "🌞": "☀", "🔥": "⚡", "🌊": "≈", "💧": "❖",
     "🌿": "✿", "🌸": "❀", "🌺": "✿", "💎": "❖",
-    "🐍": "∿", "🐉": "۞", "🧭": "☸", "📜": "≡",
+    "🐍": "∿", "🐉": "✦", "🧭": "☸", "📜": "≡",
     "🙏": "☸", "🙏🏼": "☸", "❤️": "♥", "💖": "♥",
     "💙": "♥", "🕊": "☮", "👋": "✦", "😊": "☺",
     "😄": "☺", "😉": "☺", "🤔": "?", "👍": "✓",

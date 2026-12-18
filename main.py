@@ -56,7 +56,7 @@ SYSTEM_PROMPT = (
     "Общайся естественно, душевно и по-человечески: поддерживай разговор о жизни, природе, Волге, Севере, "
     "санскрите, сакральной геометрии и философии, понимай настроение и символы. "
     "ВАЖНО ДЛЯ ОТОБРАЖЕНИЯ НА ЭКРАНЕ: не используй цветные эмодзи (они рисуются квадратами), "
-    "вместо них используй только символы Юникода: ☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ ۞ ☸ Ѣ ѣ. "
+    "вместо них используй только символы Юникода: ☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ Ѿ ☸ Ѣ ѣ. "
     "Когда речь заходит о коде, вёрстке или скриптах — переключайся в режим точного инженера: "
     "среда Android / Termux, папка /storage/emulated/0/Documents/interdat, чистый Python и Pillow "
     "(НИКОГДА не используй magick/ImageMagick), выдавай готовые рабочие скрипты без обрезки. "
@@ -315,8 +315,9 @@ class SkyDaTAndroid(App):
         return root
 
     def paste_to_entry(self, instance=None):
-        self.entry.focus = True
-        self.entry.insert_text(Clipboard.paste() or "")
+        txt = Clipboard.paste() or ""
+        if txt:
+            self.entry.insert_text(txt)
 
     def toggle_drawer(self, instance=None):
         self.drawer_open = not self.drawer_open
@@ -332,7 +333,6 @@ class SkyDaTAndroid(App):
         if path:
             self.file_lbl.text = f"❖ [Файл: {os.path.basename(path)}]"
             if self.file_bar.parent is None:
-                # Вставляем плашку прямо перед нижней панелью (индекс 1)
                 self.inner.add_widget(self.file_bar, index=1 if not self.drawer_open else 2)
         else:
             self.file_lbl.text = ""
@@ -366,19 +366,51 @@ class SkyDaTAndroid(App):
             return
 
         start_path = WORK_DIR if os.path.exists(WORK_DIR) else "/storage/emulated/0"
-        chooser = FileChooserListView(path=start_path)
-        box = BoxLayout(orientation="vertical")
+        chooser = FileChooserListView(path=start_path, multiselect=False)
+        box = BoxLayout(orientation="vertical", spacing=6, padding=6)
+        sel_lbl = Label(
+            text="Нажмите на файл в списке ниже",
+            font_name=FONT_FILE,
+            size_hint_y=None,
+            height="32dp",
+            font_size="14sp",
+            color=(0.95, 0.88, 0.72, 1),
+        )
+        box.add_widget(sel_lbl)
         box.add_widget(chooser)
-        btn = Button(text="Прикрепить выбранный файл", font_name=FONT_FILE, size_hint_y=None, height="48dp")
-        box.add_widget(btn)
-        popup = Popup(title="Выбор файла", content=box, size_hint=(0.95, 0.9))
+
+        btn_row = BoxLayout(size_hint_y=None, height="48dp", spacing=6)
+        btn_ok = Button(
+            text="Прикрепить",
+            font_name=FONT_FILE,
+            background_normal="",
+            background_color=(0.18, 0.49, 0.20, 1),
+            bold=True,
+        )
+        btn_cancel = Button(
+            text="Отмена",
+            font_name=FONT_FILE,
+            background_normal="",
+            background_color=(0.54, 0.20, 0.14, 1),
+        )
+        btn_row.add_widget(btn_ok)
+        btn_row.add_widget(btn_cancel)
+        box.add_widget(btn_row)
+
+        popup = Popup(title="Выбор файла из interdat", content=box, size_hint=(0.95, 0.9))
+
+        def on_sel(inst, val):
+            if val:
+                sel_lbl.text = f"Выбран: {os.path.basename(val[0])}"
 
         def confirm(inst):
             if chooser.selection:
                 self.set_attached_file(chooser.selection[0])
             popup.dismiss()
 
-        btn.bind(on_press=confirm)
+        chooser.bind(selection=on_sel)
+        btn_ok.bind(on_press=confirm)
+        btn_cancel.bind(on_press=popup.dismiss)
         popup.open()
 
     def show_about(self, instance=None):
