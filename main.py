@@ -1,3 +1,12 @@
+import sys, traceback
+def _excepthook(t, v, tb):
+    err = "".join(traceback.format_exception(t, v, tb))
+    for p in ["/storage/emulated/0/Documents/work/crash.log", "/sdcard/crash.log"]:
+        try:
+            with open(p, "w", encoding="utf-8") as f: f.write(err)
+            break
+        except Exception: pass
+sys.excepthook = _excepthook
 import os, re, base64, threading
 import requests, certifi
 
@@ -51,7 +60,7 @@ class SkyDaTAndroid(App):
 
         top = BoxLayout(size_hint_y=None, height="46dp", spacing=4)
         for label, color, cmd in [
-            ("● СБРОС", (0.18, 0.49, 0.20, 1), self.reset_chat),
+            ("СБРОС", (0.18, 0.49, 0.20, 1), self.reset_chat),
             ("+Файл", (0.54, 0.20, 0.14, 1), self.pick_file),
             ("Вставить", (0.36, 0.25, 0.20, 1), lambda x: self.entry.insert_text(Clipboard.paste() or "")),
             ("В work", (0.16, 0.29, 0.39, 1), self.save_dialog),
@@ -82,7 +91,7 @@ class SkyDaTAndroid(App):
             font_size="16sp"
         )
         btn_send = Button(
-            text="➤",
+            text=">>",
             size_hint_x=None,
             width="58dp",
             background_normal="",
