@@ -1,3 +1,4 @@
+import json
 import os, re, json, base64, threading
 import requests, certifi
 
@@ -107,6 +108,7 @@ class SkyDaTAndroid(App):
             ("+Файл", (0.54, 0.20, 0.14, 1), self.pick_file),
             ("Вставить", (0.36, 0.25, 0.20, 1), lambda x: self.entry.insert_text(Clipboard.paste() or "")),
             ("В work", (0.16, 0.29, 0.39, 1), self.save_dialog),
+            ("Автор", (0.38, 0.22, 0.42, 1), self.show_about),
         ]:
             b = Button(text=label, background_normal="", background_color=color, bold=True, font_size="14sp")
             b.bind(on_release=cmd)
