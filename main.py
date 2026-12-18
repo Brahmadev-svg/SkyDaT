@@ -158,16 +158,12 @@ class SkyDaTAndroid(App):
             top.add_widget(b)
         inner.add_widget(top)
 
-        self.chat = TextInput(
-            text="[*] Намаскарам, Брахмадев! SkyDaT готов к работе.\n\n",
-            readonly=True,
-            background_normal="",
-            background_color=(0.957, 0.937, 0.902, 1),
-            foreground_color=(0.169, 0.129, 0.094, 1),
-            font_size="16sp",
-            padding=[12, 12]
-        )
-        inner.add_widget(self.chat)
+         self.scroll = ScrollView(do_scroll_x=False)
+        self.feed = BoxLayout(orientation="vertical", size_hint_y=None, spacing=8, padding=[6, 6])
+        self.feed.bind(minimum_height=self.feed.setter("height"))
+        self.scroll.add_widget(self.feed)
+        inner.add_widget(self.scroll)
+        self.log("[*] Намаскарам, Брахмадев! SkyDaT готов к работе.")
 
         bottom = BoxLayout(size_hint_y=None, height="64dp", spacing=6)
         self.entry = TextInput(
