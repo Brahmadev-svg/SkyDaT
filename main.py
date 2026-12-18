@@ -1,5 +1,5 @@
 from kivy.uix.scrollview import ScrollView
-from ui_cards import make_card, build_symbol_drawer, FONT_FILE
+from ui_cards import make_card, build_symbol_drawer, FONT_FILE, BASE_DIR
 import sys, traceback
 
 
@@ -28,9 +28,11 @@ from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.utils import platform
 from kivy.metrics import dp
+from kivy.graphics import Color, Rectangle
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
+from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.image import Image
@@ -55,8 +57,7 @@ SYSTEM_PROMPT = (
     "Общайся естественно, душевно и по-человечески: поддерживай разговор о жизни, природе, Волге, Севере, "
     "санскрите, сакральной геометрии и философии, понимай настроение и символы. "
     "ВАЖНО ДЛЯ ОТОБРАЖЕНИЯ НА ЭКРАНЕ: не используй цветные эмодзи (они рисуются квадратами), "
-    "вместо них используй только символы, которые красиво отображаются шрифтом: "
-    "☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ♾ ⚜ ⚔ ♫ ✓ ۞ ☸ Ѣ ѣ. "
+    "вместо них используй только символы Юникода: ☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ ۞ ☸ Ѣ ѣ. "
     "Когда речь заходит о коде, вёрстке или скриптах — переключайся в режим точного инженера: "
     "среда Android / Termux, папка /storage/emulated/0/Documents/interdat, чистый Python и Pillow "
     "(НИКОГДА не используй magick/ImageMagick), выдавай готовые рабочие скрипты без обрезки. "
@@ -64,6 +65,53 @@ SYSTEM_PROMPT = (
 )
 
 Window.softinput_mode = "below_target"
+
+
+class StarSendButton(ButtonBehavior, Image):
+    def on_press(self):
+        self.opacity = 0.65
+
+    def on_release(self):
+        self.opacity = 1.0
+
+
+class BorderFrame(FloatLayout):
+    """Рисует рамку из border.png с правильными пропорциями и немятыми узорами."""
+    def __init__(self, img_path, **kwargs):
+        super().__init__(**kwargs)
+        self.img_path = img_path
+        self.bind(pos=self._redraw, size=self._redraw)
+        Clock.schedule_once(self._redraw, 0)
+
+    def _redraw(self, *args):
+        self.canvas.before.clear()
+        if not os.path.exists(self.img_path) or self.width <= 0 or self.height <= 0:
+            return
+        tex = Image(source=self.img_path).texture
+        if not tex:
+            return
+        tw, th = tex.size
+        # Ширина боковой полосы узора (11% от ширины картинки, но не шире 44dp на экране)
+        src_band = max(40, int(tw * 0.115))
+        dst_band = min(dp(42), self.width * 0.095)
+
+        t_top = tex.get_region(0, th - src_band, tw, src_band)
+        t_bot = tex.get_region(0, 0, tw, src_band)
+        t_left = tex.get_region(0, src_band, src_band, max(1, th - 2 * src_band))
+        t_right = tex.get_region(tw - src_band, src_band, src_band, max(1, th - 2 * src_band))
+
+        with self.canvas.before:
+            # Тёплый пергаментный фон внутри рамки
+            Color(0.961, 0.933, 0.871, 1)
+            Rectangle(pos=self.pos, size=self.size)
+            Color(1, 1, 1, 1)
+            # Верхняя и нижняя полосы без сплющивания
+            Rectangle(texture=t_top, pos=(self.x, self.top - dst_band), size=(self.width, dst_band))
+            Rectangle(texture=t_bot, pos=(self.x, self.y), size=(self.width, dst_band))
+            # Левая и правая полосы между верхней и нижней
+            mid_h = max(1, self.height - 2 * dst_band)
+            Rectangle(texture=t_left, pos=(self.x, self.y + dst_band), size=(dst_band, mid_h))
+            Rectangle(texture=t_right, pos=(self.right - dst_band, self.y + dst_band), size=(dst_band, mid_h))
 
 
 def ensure_all_files_permission():
@@ -114,28 +162,27 @@ class SkyDaTAndroid(App):
         self.drawer_open = False
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
 
-        root = FloatLayout()
+        border_path = os.path.join(BASE_DIR, "border.png")
+        star_path = os.path.join(BASE_DIR, "Zvezdasendbuton.png")
 
-        if os.path.exists("border.png"):
-            bg = Image(source="border.png", allow_stretch=True, keep_ratio=False, size_hint=(1, 1), pos_hint={"x": 0, "y": 0})
-            root.add_widget(bg)
+        root = BorderFrame(border_path)
 
         inner = BoxLayout(
             orientation="vertical",
-            size_hint=(0.88, 0.91),
+            size_hint=(0.82, 0.89),
             pos_hint={"center_x": 0.5, "center_y": 0.5},
             spacing=5
         )
 
-        top = BoxLayout(size_hint_y=None, height="46dp", spacing=4)
+        top = BoxLayout(size_hint_y=None, height="44dp", spacing=4)
         for label, color, cmd in [
             ("СБРОС", (0.18, 0.49, 0.20, 1), self.reset_chat),
             ("+Файл", (0.54, 0.20, 0.14, 1), self.pick_file),
-            ("Вставить", (0.36, 0.25, 0.20, 1), lambda x: self.entry.insert_text(Clipboard.paste() or "")),
+            ("Вставить", (0.36, 0.25, 0.20, 1), self.paste_to_entry),
             ("В work", (0.16, 0.29, 0.39, 1), self.save_dialog),
             ("Автор", (0.38, 0.22, 0.42, 1), self.show_about),
         ]:
-            b = Button(text=label, font_name=FONT_FILE, background_normal="", background_color=color, bold=True, font_size="13sp")
+            b = Button(text=label, font_name=FONT_FILE, background_normal="", background_color=color, bold=True, font_size="12sp")
             b.bind(on_press=cmd)
             top.add_widget(b)
         inner.add_widget(top)
@@ -145,7 +192,7 @@ class SkyDaTAndroid(App):
             scroll_distance=dp(24),
             scroll_timeout=220,
         )
-        self.feed = BoxLayout(orientation="vertical", size_hint_y=None, spacing=8, padding=[6, 6])
+        self.feed = BoxLayout(orientation="vertical", size_hint_y=None, spacing=8, padding=[4, 4])
         self.feed.bind(minimum_height=self.feed.setter("height"))
         self.scroll.add_widget(self.feed)
         inner.add_widget(self.scroll)
@@ -155,7 +202,7 @@ class SkyDaTAndroid(App):
         self.file_lbl = Label(
             text="",
             font_name=FONT_FILE,
-            color=(0.98, 0.95, 0.88, 1),
+            color=(0.35, 0.15, 0.10, 1),
             font_size="13sp",
             halign="left",
             valign="middle",
@@ -165,7 +212,7 @@ class SkyDaTAndroid(App):
             text="✕",
             font_name=FONT_FILE,
             size_hint_x=None,
-            width="38dp",
+            width="36dp",
             background_normal="",
             background_color=(0.65, 0.18, 0.15, 1),
             bold=True,
@@ -177,7 +224,7 @@ class SkyDaTAndroid(App):
 
         bottom = BoxLayout(size_hint_y=None, height="64dp", spacing=5)
         self.entry = TextInput(
-            hint_text="Напиши мысль, вопрос или задачу...",
+            hint_text="Напиши мысль или задачу...",
             font_name=FONT_FILE,
             multiline=True,
             use_bubble=True,
@@ -185,7 +232,7 @@ class SkyDaTAndroid(App):
             allow_copy=True,
             selection_color=(0.85, 0.55, 0.25, 0.45),
             background_normal="",
-            background_color=(0.984, 0.973, 0.953, 1),
+            background_color=(0.99, 0.98, 0.96, 1),
             foreground_color=(0.169, 0.129, 0.094, 1),
             font_size="16sp",
         )
@@ -196,7 +243,7 @@ class SkyDaTAndroid(App):
             text="Ѣ☀",
             font_name=FONT_FILE,
             size_hint_x=None,
-            width="52dp",
+            width="48dp",
             background_normal="",
             background_color=(0.45, 0.30, 0.18, 1),
             font_size="16sp",
@@ -204,16 +251,25 @@ class SkyDaTAndroid(App):
         )
         btn_sym.bind(on_press=self.toggle_drawer)
 
-        btn_send = Button(
-            text=">>",
-            font_name=FONT_FILE,
-            size_hint_x=None,
-            width="56dp",
-            background_normal="",
-            background_color=(0.54, 0.20, 0.14, 1),
-            font_size="20sp",
-            bold=True,
-        )
+        if os.path.exists(star_path):
+            btn_send = StarSendButton(
+                source=star_path,
+                allow_stretch=True,
+                keep_ratio=True,
+                size_hint=(None, None),
+                size=(dp(62), dp(62)),
+            )
+        else:
+            btn_send = Button(
+                text="✦",
+                font_name=FONT_FILE,
+                size_hint_x=None,
+                width="58dp",
+                background_normal="",
+                background_color=(0.54, 0.20, 0.14, 1),
+                font_size="24sp",
+                bold=True,
+            )
         btn_send.bind(on_press=self.send_msg)
 
         bottom.add_widget(self.entry)
@@ -225,6 +281,10 @@ class SkyDaTAndroid(App):
         root.add_widget(inner)
         return root
 
+    def paste_to_entry(self, instance):
+        self.entry.focus = True
+        self.entry.insert_text(Clipboard.paste() or "")
+
     def toggle_drawer(self, instance):
         self.drawer_open = not self.drawer_open
         self.drawer.height = dp(122) if self.drawer_open else 0
@@ -235,7 +295,7 @@ class SkyDaTAndroid(App):
         self.attached_file = path
         if path:
             self.file_lbl.text = f"❖ [Файл: {os.path.basename(path)}]"
-            self.file_bar.height = dp(32)
+            self.file_bar.height = dp(30)
             self.file_bar.opacity = 1
             self.file_bar.disabled = False
         else:
@@ -334,7 +394,7 @@ class SkyDaTAndroid(App):
         btn.bind(on_press=do_save)
         popup.open()
 
-    def send_msg(self, instance):
+    def send_msg(self, instance=None):
         text = self.entry.text.strip()
         fpath = self.attached_file
         if not text and not fpath:

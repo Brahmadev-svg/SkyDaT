@@ -6,25 +6,37 @@ from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.core.clipboard import Clipboard
 
-# Ищем шрифт с максимальным покрытием Юникода (включая старославянский и символы)
-FONT_CANDIDATES = [
-    "DejaVuSans.ttf",
-    "/system/fonts/NotoSans-Regular.ttf",
-    "/system/fonts/DroidSansFallback.ttf",
-    "/system/fonts/Roboto-Regular.ttf",
-]
-FONT_FILE = next((p for p in FONT_CANDIDATES if os.path.exists(p)), "Roboto")
+# Жёстко берём упакованный в APK DejaVuSans.ttf по абсолютному пути рядом с main.py
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+_local_font = os.path.join(BASE_DIR, "DejaVuSans.ttf")
+FONT_FILE = _local_font if os.path.exists(_local_font) else "DejaVuSans.ttf"
 
-# Проверенный набор глифов, которые чётко рисует DejaVuSans.ttf без пустых квадратов
+# Проверенные глифы из DejaVuSans.ttf (ни одного пустого квадрата!)
 QUICK_SYMBOLS = [
     "Ѣ", "ѣ", "Ѧ", "Ѫ", "Ѳ", "Ѵ", "۞", "☸",
     "☀", "☽", "★", "✦", "❖", "❀", "✿", "⚛",
-    "♥", "⚡", "☯", "♾", "⚜", "⚔", "♫", "✓"
+    "♥", "⚡", "☯", "∞", "⚜", "⚔", "♫", "✓"
 ]
+
+EMOJI_FALLBACK = {
+    "✨": "✦", "🌟": "★", "💫": "✧", "⭐": "★",
+    "🌞": "☀", "🔥": "⚡", "🌊": "≈", "💧": "❖",
+    "🌿": "✿", "🌸": "❀", "🌺": "✿", "💎": "❖",
+    "🐍": "∿", "🐉": "۞", "🧭": "☸", "📜": "≡",
+    "🙏": "☸", "🙏🏼": "☸", "❤️": "♥", "💖": "♥",
+    "💙": "♥", "🕊": "☮", "👋": "✦", "😊": "☺",
+    "😄": "☺", "😉": "☺", "🤔": "?", "👍": "✓",
+    "✅": "✓", "❌": "✕", "⚠": "!", "🚀": "▲",
+}
 
 
 def clean_text(t):
-    return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]", "", str(t))
+    s = str(t)
+    for em, repl in EMOJI_FALLBACK.items():
+        s = s.replace(em, repl)
+    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufe00-\ufe0f]", "", s)
+    s = "".join(ch if ord(ch) <= 0xFFFF else "❖" for ch in s)
+    return s
 
 
 class SelectableText(TextInput):
@@ -63,7 +75,7 @@ def build_symbol_drawer(target_entry):
                 background_normal="",
                 background_color=(0.94, 0.90, 0.84, 1),
                 color=(0.17, 0.13, 0.09, 1),
-                font_size="17sp",
+                font_size="18sp",
             )
             btn.bind(on_press=lambda x, s=sym: target_entry.insert_text(s))
             row.add_widget(btn)
