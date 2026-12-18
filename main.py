@@ -21,7 +21,7 @@ CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
 DEFAULT_CONFIG = {
     "api_url": "https://pollinations.ai",
     "api_key": "",
-    "model": "openai",
+    "model": cfg.get("model", "openai"),
     "temperature": 0.4
 }
 
@@ -31,6 +31,19 @@ SYSTEM_PROMPT = (
     "Среда: Android / Termux, папка /storage/emulated/0/Documents/work, чистый Pillow. "
     "Правила: всегда используй букву «Ё», сохраняй санскритские термины, выдавай код цельными блоками."
 )
+
+CONFIG_PATH = "/storage/emulated/0/Documents/work/config.json"
+
+def load_api_cfg():
+    cfg = {"api_url": API_URL, "api_key": "", "model": cfg.get("model", "openai")}
+    try:
+        if os.path.exists(CONFIG_PATH):
+            with open(CONFIG_PATH, "r", encoding="utf-8") as cf:
+                data = json.load(cf)
+                cfg.update({k: v for k, v in data.items() if v})
+    except Exception:
+        pass
+    return cfg
 
 Window.softinput_mode = "below_target"
 
@@ -190,6 +203,23 @@ class SkyDaTAndroid(App):
 
         btn.bind(on_release=confirm)
         popup.open()
+
+    def show_about(self, instance):
+        from kivy.uix.label import Label
+        box = BoxLayout(orientation="vertical", padding=14, spacing=12)
+        txt = (
+            "ДживанМукта Брахмасми\n(Сергеев С.В. Вольск до н.э.)\n\n"
+            "Всем Ом Намо Нараянае!\n\n"
+            "Помидорами не забрасывайте, это мой первый проект на Питоне."
+        )
+        lbl = Label(text=txt, halign="center", valign="middle", font_size="16sp")
+        lbl.bind(size=lbl.setter("text_size"))
+        btn = Button(text="Закрыть", size_hint_y=None, height="46dp", background_normal="", background_color=(0.54, 0.20, 0.14, 1))
+        box.add_widget(lbl)
+        box.add_widget(btn)
+        p = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.88, 0.5))
+        btn.bind(on_release=p.dismiss)
+        p.open()
 
     def save_dialog(self, instance):
         if not self.last_reply:
