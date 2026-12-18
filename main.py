@@ -53,8 +53,10 @@ SYSTEM_PROMPT = (
     "(ДживанМукта Ата Брахмадев, Сергеев Сергей Владимирович) в проекте «Летопись Пробуждения» • Том VI "
     "и мастерской «САМ ЦВѢДЫ». "
     "Общайся естественно, душевно и по-человечески: поддерживай разговор о жизни, природе, Волге, Севере, "
-    "санскрите, сакральной геометрии и философии, понимай настроение и смайлики, сам уместно используй "
-    "живые эмоции и смайлики в беседе. "
+    "санскрите, сакральной геометрии и философии, понимай настроение и символы. "
+    "ВАЖНО ДЛЯ ОТОБРАЖЕНИЯ НА ЭКРАНЕ: не используй цветные эмодзи (они рисуются квадратами), "
+    "вместо них используй только символы, которые красиво отображаются шрифтом: "
+    "☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ♾ ⚜ ⚔ ♫ ✓ ۞ ☸ Ѣ ѣ. "
     "Когда речь заходит о коде, вёрстке или скриптах — переключайся в режим точного инженера: "
     "среда Android / Termux, папка /storage/emulated/0/Documents/interdat, чистый Python и Pillow "
     "(НИКОГДА не используй magick/ImageMagick), выдавай готовые рабочие скрипты без обрезки. "
@@ -125,7 +127,7 @@ class SkyDaTAndroid(App):
             spacing=5
         )
 
-        top = BoxLayout(size_hint_y=None, height="44dp", spacing=4)
+        top = BoxLayout(size_hint_y=None, height="46dp", spacing=4)
         for label, color, cmd in [
             ("СБРОС", (0.18, 0.49, 0.20, 1), self.reset_chat),
             ("+Файл", (0.54, 0.20, 0.14, 1), self.pick_file),
@@ -134,19 +136,22 @@ class SkyDaTAndroid(App):
             ("Автор", (0.38, 0.22, 0.42, 1), self.show_about),
         ]:
             b = Button(text=label, font_name=FONT_FILE, background_normal="", background_color=color, bold=True, font_size="13sp")
-            b.bind(on_release=cmd)
+            b.bind(on_press=cmd)
             top.add_widget(b)
         inner.add_widget(top)
 
-        self.scroll = ScrollView(do_scroll_x=False)
+        self.scroll = ScrollView(
+            do_scroll_x=False,
+            scroll_distance=dp(24),
+            scroll_timeout=220,
+        )
         self.feed = BoxLayout(orientation="vertical", size_hint_y=None, spacing=8, padding=[6, 6])
         self.feed.bind(minimum_height=self.feed.setter("height"))
         self.scroll.add_widget(self.feed)
         inner.add_widget(self.scroll)
-        self.log("[*] Намаскарам, Брахмадев! SkyDaT на связи — готов и по душам поговорить, и за код взяться ✨")
+        self.log("[*] Намаскарам, Брахмадев! SkyDaT на связи — готов и по душам поговорить, и за код взяться ✦")
 
-        # Плашка прикреплённого файла (скрыта, пока файл не выбран)
-        self.file_bar = BoxLayout(size_hint_y=None, height=0, opacity=0, spacing=6)
+        self.file_bar = BoxLayout(size_hint_y=None, height=0, opacity=0, disabled=True, spacing=6)
         self.file_lbl = Label(
             text="",
             font_name=FONT_FILE,
@@ -160,22 +165,25 @@ class SkyDaTAndroid(App):
             text="✕",
             font_name=FONT_FILE,
             size_hint_x=None,
-            width="36dp",
+            width="38dp",
             background_normal="",
             background_color=(0.65, 0.18, 0.15, 1),
             bold=True,
         )
-        btn_unpin.bind(on_release=lambda x: self.set_attached_file(None))
+        btn_unpin.bind(on_press=lambda x: self.set_attached_file(None))
         self.file_bar.add_widget(self.file_lbl)
         self.file_bar.add_widget(btn_unpin)
         inner.add_widget(self.file_bar)
 
-        # Поле ввода + кнопка [Ѣ✨] + кнопка отправки
-        bottom = BoxLayout(size_hint_y=None, height="62dp", spacing=5)
+        bottom = BoxLayout(size_hint_y=None, height="64dp", spacing=5)
         self.entry = TextInput(
             hint_text="Напиши мысль, вопрос или задачу...",
             font_name=FONT_FILE,
             multiline=True,
+            use_bubble=True,
+            use_handles=True,
+            allow_copy=True,
+            selection_color=(0.85, 0.55, 0.25, 0.45),
             background_normal="",
             background_color=(0.984, 0.973, 0.953, 1),
             foreground_color=(0.169, 0.129, 0.094, 1),
@@ -185,28 +193,28 @@ class SkyDaTAndroid(App):
         self.drawer = build_symbol_drawer(self.entry)
 
         btn_sym = Button(
-            text="Ѣ✨",
+            text="Ѣ☀",
             font_name=FONT_FILE,
             size_hint_x=None,
-            width="50dp",
+            width="52dp",
             background_normal="",
             background_color=(0.45, 0.30, 0.18, 1),
             font_size="16sp",
             bold=True,
         )
-        btn_sym.bind(on_release=self.toggle_drawer)
+        btn_sym.bind(on_press=self.toggle_drawer)
 
         btn_send = Button(
             text=">>",
             font_name=FONT_FILE,
             size_hint_x=None,
-            width="54dp",
+            width="56dp",
             background_normal="",
             background_color=(0.54, 0.20, 0.14, 1),
             font_size="20sp",
             bold=True,
         )
-        btn_send.bind(on_release=self.send_msg)
+        btn_send.bind(on_press=self.send_msg)
 
         bottom.add_widget(self.entry)
         bottom.add_widget(btn_sym)
@@ -219,19 +227,22 @@ class SkyDaTAndroid(App):
 
     def toggle_drawer(self, instance):
         self.drawer_open = not self.drawer_open
-        self.drawer.height = dp(116) if self.drawer_open else 0
+        self.drawer.height = dp(122) if self.drawer_open else 0
         self.drawer.opacity = 1 if self.drawer_open else 0
+        self.drawer.disabled = not self.drawer_open
 
     def set_attached_file(self, path):
         self.attached_file = path
         if path:
-            self.file_lbl.text = f"📎 [Файл: {os.path.basename(path)}]"
-            self.file_bar.height = dp(30)
+            self.file_lbl.text = f"❖ [Файл: {os.path.basename(path)}]"
+            self.file_bar.height = dp(32)
             self.file_bar.opacity = 1
+            self.file_bar.disabled = False
         else:
             self.file_lbl.text = ""
             self.file_bar.height = 0
             self.file_bar.opacity = 0
+            self.file_bar.disabled = True
 
     def on_start(self):
         if ensure_all_files_permission():
@@ -252,7 +263,7 @@ class SkyDaTAndroid(App):
         self.last_reply = ""
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
         self.feed.clear_widgets()
-        self.log("[*] Память и лента SkyDaT очищены ✨")
+        self.log("[*] Память и лента SkyDaT очищены ✦")
 
     def pick_file(self, instance):
         if not ensure_all_files_permission():
@@ -272,7 +283,7 @@ class SkyDaTAndroid(App):
                 self.set_attached_file(chooser.selection[0])
             popup.dismiss()
 
-        btn.bind(on_release=confirm)
+        btn.bind(on_press=confirm)
         popup.open()
 
     def show_about(self, instance):
@@ -288,7 +299,7 @@ class SkyDaTAndroid(App):
         box.add_widget(lbl)
         box.add_widget(btn)
         p = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.88, 0.5))
-        btn.bind(on_release=p.dismiss)
+        btn.bind(on_press=p.dismiss)
         p.open()
 
     def save_dialog(self, instance):
@@ -320,7 +331,7 @@ class SkyDaTAndroid(App):
                 self.log(f"[X] Ошибка сохранения: {e}")
             popup.dismiss()
 
-        btn.bind(on_release=do_save)
+        btn.bind(on_press=do_save)
         popup.open()
 
     def send_msg(self, instance):
@@ -330,13 +341,12 @@ class SkyDaTAndroid(App):
             return
         self.entry.text = ""
         self.set_attached_file(None)
-        label = f"[📎 {os.path.basename(fpath)}] " if fpath else ""
+        label = f"[❖ {os.path.basename(fpath)}] " if fpath else ""
         self.log(f"Брахмадев > {label}{text}")
         threading.Thread(target=self.worker, args=(text, fpath), daemon=True).start()
 
     def worker(self, text, fpath):
         self.history.append({"role": "user", "content": text or f"Разбор файла {os.path.basename(fpath)}"})
-        # Держим в памяти последние 16 реплик + системный промпт, чтобы не грузить сеть и телефон
         if len(self.history) > 17:
             self.history = [self.history[0]] + self.history[-16:]
         req_messages = list(self.history)

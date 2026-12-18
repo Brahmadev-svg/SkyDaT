@@ -6,19 +6,41 @@ from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.core.clipboard import Clipboard
 
-FONT_FILE = "DejaVuSans.ttf" if os.path.exists("DejaVuSans.ttf") else "Roboto"
+# Ищем шрифт с максимальным покрытием Юникода (включая старославянский и символы)
+FONT_CANDIDATES = [
+    "DejaVuSans.ttf",
+    "/system/fonts/NotoSans-Regular.ttf",
+    "/system/fonts/DroidSansFallback.ttf",
+    "/system/fonts/Roboto-Regular.ttf",
+]
+FONT_FILE = next((p for p in FONT_CANDIDATES if os.path.exists(p)), "Roboto")
 
-# Смайлы и символы Тома VI, которые чётко рисует DejaVuSans.ttf на Android
+# Проверенный набор глифов, которые чётко рисует DejaVuSans.ttf без пустых квадратов
 QUICK_SYMBOLS = [
-    "Ѣ", "ѣ", "Ѧ", "Ѫ", "Ѳ", "Ѵ", "ॐ", "🔱",
-    "✨", "☀", "🔥", "🌊", "🌿", "💎", "🐍", "🐉",
-    "🧭", "📜", "🙏", "❤", "⚡", "🕊", "🌟", "💫"
+    "Ѣ", "ѣ", "Ѧ", "Ѫ", "Ѳ", "Ѵ", "۞", "☸",
+    "☀", "☽", "★", "✦", "❖", "❀", "✿", "⚛",
+    "♥", "⚡", "☯", "♾", "⚜", "⚔", "♫", "✓"
 ]
 
 
 def clean_text(t):
-    # Удаляем только битые суррогаты и управляющие коды; эмодзи и старославянские глифы сохраняем!
     return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]", "", str(t))
+
+
+class SelectableText(TextInput):
+    def __init__(self, **kwargs):
+        kwargs.setdefault("readonly", True)
+        kwargs.setdefault("allow_copy", True)
+        kwargs.setdefault("use_bubble", True)
+        kwargs.setdefault("use_handles", True)
+        kwargs.setdefault("selection_color", (0.85, 0.55, 0.25, 0.45))
+        kwargs.setdefault("cursor_color", (0.54, 0.20, 0.14, 1))
+        super().__init__(**kwargs)
+
+    def on_touch_down(self, touch):
+        if self.collide_point(*touch.pos):
+            self.focus = True
+        return super().on_touch_down(touch)
 
 
 def build_symbol_drawer(target_entry):
@@ -27,12 +49,13 @@ def build_symbol_drawer(target_entry):
         size_hint_y=None,
         height=0,
         opacity=0,
+        disabled=True,
         spacing=4,
         padding=[2, 2],
     )
     rows = [QUICK_SYMBOLS[:8], QUICK_SYMBOLS[8:16], QUICK_SYMBOLS[16:24]]
     for row_syms in rows:
-        row = BoxLayout(size_hint_y=None, height="36dp", spacing=3)
+        row = BoxLayout(size_hint_y=None, height="38dp", spacing=3)
         for sym in row_syms:
             btn = Button(
                 text=sym,
@@ -40,9 +63,9 @@ def build_symbol_drawer(target_entry):
                 background_normal="",
                 background_color=(0.94, 0.90, 0.84, 1),
                 color=(0.17, 0.13, 0.09, 1),
-                font_size="16sp",
+                font_size="17sp",
             )
-            btn.bind(on_release=lambda x, s=sym: target_entry.insert_text(s))
+            btn.bind(on_press=lambda x, s=sym: target_entry.insert_text(s))
             row.add_widget(btn)
         drawer.add_widget(row)
     return drawer
@@ -68,10 +91,11 @@ def make_card(sender, text, is_ai, notify_fn):
 
     safe = clean_text(text)
     chunks = [safe[i:i + 1500] for i in range(0, len(safe), 1500)] or [""]
+    body_widgets = []
+
     for part in chunks:
-        body = TextInput(
+        body = SelectableText(
             text=part,
-            readonly=True,
             font_name=FONT_FILE,
             size_hint_y=None,
             background_normal="",
@@ -81,19 +105,29 @@ def make_card(sender, text, is_ai, notify_fn):
             padding=[8, 6],
         )
         body.bind(minimum_height=body.setter("height"))
+        body_widgets.append(body)
         card.add_widget(body)
 
+    def copy_smart(instance):
+        selected = "\n".join(w.selection_text for w in body_widgets if w.selection_text).strip()
+        if selected:
+            Clipboard.copy(selected)
+            notify_fn("Выделенный фрагмент скопирован!")
+        else:
+            Clipboard.copy(text)
+            notify_fn("Весь ответ скопирован")
+
     if is_ai:
-        bar = BoxLayout(size_hint_y=None, height="36dp", spacing=6)
-        b_all = Button(
-            text="Копировать всё",
+        bar = BoxLayout(size_hint_y=None, height="40dp", spacing=6)
+        b_copy = Button(
+            text="Копировать",
             font_name=FONT_FILE,
             background_normal="",
             background_color=(0.35, 0.30, 0.25, 1),
-            font_size="12sp",
+            font_size="13sp",
         )
-        b_all.bind(on_release=lambda x, t=text: (Clipboard.copy(t), notify_fn("Весь ответ скопирован")))
-        bar.add_widget(b_all)
+        b_copy.bind(on_press=copy_smart)
+        bar.add_widget(b_copy)
 
         codes = re.findall(r"```(?:[a-zA-Z0-9_-]*)\n(.*?)```", text, re.DOTALL)
         if codes:
@@ -104,9 +138,9 @@ def make_card(sender, text, is_ai, notify_fn):
                 background_normal="",
                 background_color=(0.18, 0.45, 0.22, 1),
                 bold=True,
-                font_size="12sp",
+                font_size="13sp",
             )
-            b_code.bind(on_release=lambda x, c=pure: (Clipboard.copy(c), notify_fn("Чистый код скопирован!")))
+            b_code.bind(on_press=lambda x, c=pure: (Clipboard.copy(c), notify_fn("Чистый код скопирован!")))
             bar.add_widget(b_code)
         card.add_widget(bar)
 
