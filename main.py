@@ -1,6 +1,8 @@
 from kivy.uix.scrollview import ScrollView
 from ui_cards import make_card
 import sys, traceback
+
+
 def _skydat_excepthook(exc_type, exc_value, exc_tb):
     msg = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
     for p in (
@@ -14,6 +16,8 @@ def _skydat_excepthook(exc_type, exc_value, exc_tb):
         except Exception:
             pass
     sys.__excepthook__(exc_type, exc_value, exc_tb)
+
+
 sys.excepthook = _skydat_excepthook
 
 import os, re, json, base64, threading
@@ -51,6 +55,7 @@ SYSTEM_PROMPT = (
 
 Window.softinput_mode = "below_target"
 
+
 def ensure_all_files_permission():
     if platform != "android":
         return True
@@ -75,7 +80,6 @@ def ensure_all_files_permission():
         return False
     except Exception:
         return False
-
 
 
 def ensure_storage_access():
@@ -158,7 +162,7 @@ class SkyDaTAndroid(App):
             top.add_widget(b)
         inner.add_widget(top)
 
-         self.scroll = ScrollView(do_scroll_x=False)
+        self.scroll = ScrollView(do_scroll_x=False)
         self.feed = BoxLayout(orientation="vertical", size_hint_y=None, spacing=8, padding=[6, 6])
         self.feed.bind(minimum_height=self.feed.setter("height"))
         self.scroll.add_widget(self.feed)
