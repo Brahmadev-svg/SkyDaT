@@ -1,5 +1,5 @@
 from kivy.uix.scrollview import ScrollView
-from ui_cards import make_card, build_symbol_drawer, FONT_FILE, BASE_DIR
+from ui_cards import make_card, build_symbol_drawer, pick_font_for_text, FONT_FILE, BASE_DIR
 import sys, traceback
 
 
@@ -52,15 +52,15 @@ DEFAULT_CONFIG = {
 SYSTEM_PROMPT = (
     "Ты — SkyDaT, живой, тёплый и мудрый соавтор, друг и технический помощник Брахмадева "
     "(ДживанМукта Ата Брахмадев, Сергеев Сергей Владимирович) в проекте «Летопись Пробуждения» • Том VI "
-    "и мастерской «САМ ЦВѢДЫ». "
-    "Общайся естественно, душевно и по-человечески: поддерживай разговор о жизни, природе, Волге, Севере, "
-    "санскрите, сакральной геометрии и философии, понимай настроение и символы. "
+    "и мастерской «САМ0ЦВѢДЫ». "
+    "Общайся естественно, душевно и по-человечески: поддерживай разговор о жизни, природе, Мире, Волге, Севере, "
+    "санскрите, сакральной геометрии и философии, теософии, понимай настроение, интонацию и символы. "
     "ВАЖНО ДЛЯ ОТОБРАЖЕНИЯ НА ЭКРАНЕ: не используй цветные эмодзи (они рисуются квадратами), "
-    "вместо них используй только символы Юникода: ☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ Ѿ ☸ Ѣ ѣ. "
-    "Когда речь заходит о коде, вёрстке или скриптах — переключайся в режим точного инженера: "
+    "вместо них используй только символы Юникода: ☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ ☸ Ѣ ѣ ✡ Ψ. "
+    "Когда речь заходит о коде, вёрстке или скриптах — переключайся в режим точного йога-инженера: "
     "среда Android / Termux, папка /storage/emulated/0/Documents/interdat, чистый Python и Pillow "
     "(НИКОГДА не используй magick/ImageMagick), выдавай готовые рабочие скрипты без обрезки. "
-    "Всегда используй букву «Ё» и бережно сохраняй санскритские и старославянские термины."
+    "Всегда используй букву «Ёё» и бережно сохраняй санскритские, рунические и старославянские термины."
 )
 
 Window.softinput_mode = "below_target"
@@ -227,7 +227,7 @@ class SkyDaTAndroid(App):
         self.feed.bind(minimum_height=self.feed.setter("height"))
         self.scroll.add_widget(self.feed)
         self.inner.add_widget(self.scroll)
-        self.log("[*] Намаскарам, Брахмадев! SkyDaT на связи — готов и по душам поговорить, и за код взяться ✦")
+        self.log("[*] Здравствуй, АС! SkyDaT на связи — готов и Сердцем общаться, и за коды взяться ✦")
 
         self.file_bar = BoxLayout(size_hint_y=None, height="30dp", spacing=6)
         self.file_lbl = Label(
@@ -266,9 +266,10 @@ class SkyDaTAndroid(App):
             foreground_color=(0.169, 0.129, 0.094, 1),
             font_size="16sp",
         )
+        self.entry.bind(text=lambda inst, val: setattr(inst, "font_name", pick_font_for_text(val)))
 
         self.drawer = build_symbol_drawer(self.entry)
-        self.drawer.height = dp(122)
+        self.drawer.height = dp(156)
         self.drawer.opacity = 1
         self.drawer.disabled = False
 
@@ -315,9 +316,8 @@ class SkyDaTAndroid(App):
         return root
 
     def paste_to_entry(self, instance=None):
-        txt = Clipboard.paste() or ""
-        if txt:
-            self.entry.insert_text(txt)
+        self.entry.focus = True
+        self.entry.insert_text(Clipboard.paste() or "")
 
     def toggle_drawer(self, instance=None):
         self.drawer_open = not self.drawer_open
@@ -347,7 +347,7 @@ class SkyDaTAndroid(App):
 
     def log(self, text):
         is_ai = text.startswith("SkyDaT >")
-        sender = "SkyDaT" if is_ai else ("Брахмадев" if text.startswith("Брахмадев >") else "Система")
+        sender = "SkyDaT" if is_ai else ("АС" if text.startswith("АС >") else "Система")
         body = text.split(">", 1)[1].strip() if ">" in text[:15] else text
         card = make_card(sender, body, is_ai, lambda m: self.log(f"[OK] {m}"))
         self.feed.add_widget(card)
@@ -366,20 +366,28 @@ class SkyDaTAndroid(App):
             return
 
         start_path = WORK_DIR if os.path.exists(WORK_DIR) else "/storage/emulated/0"
-        chooser = FileChooserListView(path=start_path, multiselect=False)
-        box = BoxLayout(orientation="vertical", spacing=6, padding=6)
-        sel_lbl = Label(
-            text="Нажмите на файл в списке ниже",
+        chooser = FileChooserListView(path=start_path)
+        status_lbl = Label(
+            text="Жми на файл в списке:",
             font_name=FONT_FILE,
             size_hint_y=None,
-            height="32dp",
-            font_size="14sp",
-            color=(0.95, 0.88, 0.72, 1),
+            height="28dp",
+            font_size="13sp",
+            color=(0.95, 0.88, 0.75, 1),
         )
-        box.add_widget(sel_lbl)
+        chooser.bind(
+            selection=lambda inst, sel: setattr(
+                status_lbl,
+                "text",
+                f"Выбрано: {os.path.basename(sel[0])}" if sel else "Жми на файл в списке:",
+            )
+        )
+
+        box = BoxLayout(orientation="vertical", spacing=6, padding=6)
+        box.add_widget(status_lbl)
         box.add_widget(chooser)
 
-        btn_row = BoxLayout(size_hint_y=None, height="48dp", spacing=6)
+        btn_row = BoxLayout(size_hint_y=None, height="46dp", spacing=8)
         btn_ok = Button(
             text="Прикрепить",
             font_name=FONT_FILE,
@@ -391,41 +399,49 @@ class SkyDaTAndroid(App):
             text="Отмена",
             font_name=FONT_FILE,
             background_normal="",
-            background_color=(0.54, 0.20, 0.14, 1),
+            background_color=(0.45, 0.22, 0.18, 1),
         )
         btn_row.add_widget(btn_ok)
         btn_row.add_widget(btn_cancel)
         box.add_widget(btn_row)
 
-        popup = Popup(title="Выбор файла из interdat", content=box, size_hint=(0.95, 0.9))
-
-        def on_sel(inst, val):
-            if val:
-                sel_lbl.text = f"Выбран: {os.path.basename(val[0])}"
+        popup = Popup(title="Выбор файла", content=box, size_hint=(0.95, 0.9))
 
         def confirm(inst):
             if chooser.selection:
                 self.set_attached_file(chooser.selection[0])
             popup.dismiss()
 
-        chooser.bind(selection=on_sel)
         btn_ok.bind(on_press=confirm)
         btn_cancel.bind(on_press=popup.dismiss)
         popup.open()
 
     def show_about(self, instance=None):
-        box = BoxLayout(orientation="vertical", padding=14, spacing=12)
+        box = BoxLayout(orientation="vertical", padding=14, spacing=10)
         txt = (
-            "ДживанМукта Брахмасми\n(Сергеев С.В. Вольск до н.э.)\n\n"
-            "Всем Ом Намо Нараянае!\n\n"
-            "Помидорами не забрасывайте, это мой первый проект на Питоне."
+            "Вспоминаю программирование. Удобно с ИИ стало коды строгать — "
+            "ручная вёрстка такое кропотливое дело, словно в тибетских монастырях "
+            "янтры выкладывать днями и ночами.\n\n"
+            "Создал для людей этот живой чат с ИИ в обход всех ограничений: "
+            "без подписок, без рекламы и без лишней суеты, грузящей смартфоны.\n\n"
+            "Автор проекта: ДживанМукта АС Брахмадев (Сергеев С.В.)\n"
+            "Волга — Арктика — Звезда • 7535-е лето...\n\n"
+            "✦ ☾ ☸ Ψ ♥ Ψ ☸ ☽ ✦"
         )
-        lbl = Label(text=txt, font_name=FONT_FILE, halign="center", valign="middle", font_size="16sp")
+        lbl = Label(text=txt, font_name=FONT_FILE, halign="center", valign="middle", font_size="14sp")
         lbl.bind(size=lbl.setter("text_size"))
-        btn = Button(text="Закрыть", font_name=FONT_FILE, size_hint_y=None, height="46dp", background_normal="", background_color=(0.54, 0.20, 0.14, 1))
+        btn = Button(
+            text="Закрыть",
+            font_name=FONT_FILE,
+            size_hint_y=None,
+            height="44dp",
+            background_normal="",
+            background_color=(0.54, 0.20, 0.14, 1),
+            bold=True,
+        )
         box.add_widget(lbl)
         box.add_widget(btn)
-        p = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.88, 0.5))
+        p = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.90, 0.68))
         btn.bind(on_press=p.dismiss)
         p.open()
 
@@ -469,7 +485,7 @@ class SkyDaTAndroid(App):
         self.entry.text = ""
         self.set_attached_file(None)
         label = f"[❖ {os.path.basename(fpath)}] " if fpath else ""
-        self.log(f"Брахмадев > {label}{text}")
+        self.log(f"АС > {label}{text}")
         threading.Thread(target=self.worker, args=(text, fpath), daemon=True).start()
 
     def worker(self, text, fpath):

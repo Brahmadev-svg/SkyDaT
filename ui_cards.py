@@ -25,14 +25,6 @@ FONT_DEVA = _pick_sys_font([
     "/system/fonts/NotoSansDevanagari-VF.ttf",
     "/system/fonts/NotoSansDevanagari-Regular.ttf",
 ])
-FONT_SYM1 = _pick_sys_font([
-    os.path.join(BASE_DIR, "NotoSansSymbols-Regular-Subsetted.ttf"),
-    "/system/fonts/NotoSansSymbols-Regular-Subsetted.ttf",
-])
-FONT_SYM2 = _pick_sys_font([
-    os.path.join(BASE_DIR, "NotoSansSymbols-Regular-Subsetted2.ttf"),
-    "/system/fonts/NotoSansSymbols-Regular-Subsetted2.ttf",
-])
 FONT_TIBET = _pick_sys_font([
     os.path.join(BASE_DIR, "NotoSansTibetan-VF.ttf"),
     "/system/fonts/NotoSansTibetan-VF.ttf",
@@ -40,15 +32,15 @@ FONT_TIBET = _pick_sys_font([
     "/system/fonts/DroidSansFallback.ttf",
 ])
 
-# Наборы для 3 вкладок: в каждой обязательно есть гексаграмма ✡, трезубец 🔱 и сердце ♥
-# В TAB_BUKVITSA добавлены Ꙁ и ꙁ (Земля)
+# Все символы проверены по факту отрисовки на Android (ноль квадратов):
+# Вместо отсутствующей в DejaVuSans Ꙁ поставлена Ѕ (Зело) и Ѯ (Кси), вместо 🔱 -> Ψ, вместо 🔯 -> ✡
 TAB_BUKVITSA = [
     ("Ѣ", FONT_FILE), ("ѣ", FONT_FILE), ("Ѧ", FONT_FILE), ("Ѫ", FONT_FILE),
     ("Ѿ", FONT_FILE), ("ѿ", FONT_FILE), ("Ѳ", FONT_FILE), ("Ѵ", FONT_FILE),
     ("ꙋ", FONT_FILE), ("ɣ", FONT_FILE), ("Ѡ", FONT_FILE), ("ѡ", FONT_FILE),
     ("Ѥ", FONT_FILE), ("ѥ", FONT_FILE), ("Ѭ", FONT_FILE), ("ѭ", FONT_FILE),
-    ("Ѩ", FONT_FILE), ("ѩ", FONT_FILE), ("Ї", FONT_FILE), ("Ꙁ", FONT_FILE),
-    ("ꙁ", FONT_FILE), ("✡", FONT_FILE), ("🔱", FONT_SYM2), ("♥", FONT_FILE),
+    ("Ѩ", FONT_FILE), ("ѩ", FONT_FILE), ("Ї", FONT_FILE), ("Ѕ", FONT_FILE),
+    ("Ѯ", FONT_FILE), ("✡", FONT_FILE), ("Ψ", FONT_FILE), ("♥", FONT_FILE),
 ]
 
 TAB_RUNIC = [
@@ -58,17 +50,17 @@ TAB_RUNIC = [
     ("ᛇ", FONT_RUNIC), ("ᛈ", FONT_RUNIC), ("ᛉ", FONT_RUNIC), ("ᛊ", FONT_RUNIC),
     ("ᛏ", FONT_RUNIC), ("ᛒ", FONT_RUNIC), ("ᛖ", FONT_RUNIC), ("ᛗ", FONT_RUNIC),
     ("ᛚ", FONT_RUNIC), ("ᛜ", FONT_RUNIC), ("ᛞ", FONT_RUNIC), ("ᛟ", FONT_RUNIC),
-    ("᛬", FONT_RUNIC), ("᛫", FONT_RUNIC), ("✡", FONT_FILE), ("🔱", FONT_SYM2),
+    ("᛬", FONT_RUNIC), ("᛫", FONT_RUNIC), ("✡", FONT_FILE), ("Ψ", FONT_FILE),
     ("♥", FONT_FILE), ("✦", FONT_FILE), ("☸", FONT_FILE), ("∞", FONT_FILE),
 ]
 
 TAB_SACRED = [
-    ("✡", FONT_FILE), ("🔱", FONT_SYM2), ("♥", FONT_FILE), ("ॐ", FONT_DEVA),
-    ("ཨོཾ", FONT_TIBET), ("🕉", FONT_SYM1), ("🔯", FONT_SYM2), ("☸", FONT_FILE),
-    ("☯", FONT_FILE), ("⚛", FONT_FILE), ("☀", FONT_FILE), ("☽", FONT_FILE),
-    ("★", FONT_FILE), ("✦", FONT_FILE), ("❖", FONT_FILE), ("❀", FONT_FILE),
-    ("✿", FONT_FILE), ("⚡", FONT_FILE), ("∞", FONT_FILE), ("⚜", FONT_FILE),
-    ("⚔", FONT_FILE), ("♫", FONT_FILE), ("✓", FONT_FILE), ("🪬", FONT_SYM2),
+    ("✡", FONT_FILE), ("Ψ", FONT_FILE), ("♥", FONT_FILE), ("ॐ", FONT_DEVA),
+    ("ཨོཾ", FONT_TIBET), ("☸", FONT_FILE), ("☯", FONT_FILE), ("⚛", FONT_FILE),
+    ("☀", FONT_FILE), ("☽", FONT_FILE), ("★", FONT_FILE), ("✦", FONT_FILE),
+    ("❖", FONT_FILE), ("❀", FONT_FILE), ("✿", FONT_FILE), ("⚡", FONT_FILE),
+    ("∞", FONT_FILE), ("⚜", FONT_FILE), ("⚔", FONT_FILE), ("♫", FONT_FILE),
+    ("✓", FONT_FILE), ("☮", FONT_FILE), ("✺", FONT_FILE), ("✥", FONT_FILE),
 ]
 
 EMOJI_FALLBACK = {
@@ -81,6 +73,7 @@ EMOJI_FALLBACK = {
     "😄": "☺", "😉": "☺", "🤔": "?", "👍": "✓",
     "✅": "✓", "❌": "✕", "⚠": "!", "🚀": "▲",
     "❤️‍🔥": "♥", "♥️": "♥", "🤍": "♥",
+    "🔱": "Ψ", "🕉": "ॐ", "🔯": "✡",
 }
 
 
@@ -104,9 +97,43 @@ def pick_font_for_text(text):
             return FONT_DEVA
         if tibet > 0:
             return FONT_TIBET
-        if "🔱" in text or "🕉" in text or "🔯" in text:
-            return FONT_SYM2
     return FONT_FILE
+
+
+def split_mixed_segments(text):
+    """Разбивает смешанный абзац на сегменты по шрифту, чтобы кириллица, руны и ॐ рисовались без квадратов."""
+    if not text:
+        return [("", FONT_FILE)]
+    segments = []
+    curr_chars = []
+    curr_font = None
+
+    for ch in text:
+        cp = ord(ch)
+        if 0x16A0 <= cp <= 0x16FF:
+            f = FONT_RUNIC
+        elif 0x0900 <= cp <= 0x097F:
+            f = FONT_DEVA
+        elif 0x0F00 <= cp <= 0x0FFF:
+            f = FONT_TIBET
+        elif ch.isspace() or ch in ".,!?;:-—()«»\"'/•·*":
+            f = curr_font or FONT_FILE
+        else:
+            f = FONT_FILE
+
+        if curr_font is None:
+            curr_font = f
+            curr_chars.append(ch)
+        elif f == curr_font:
+            curr_chars.append(ch)
+        else:
+            segments.append(("".join(curr_chars), curr_font))
+            curr_chars = [ch]
+            curr_font = f
+
+    if curr_chars:
+        segments.append(("".join(curr_chars), curr_font or FONT_FILE))
+    return segments
 
 
 class SelectableText(TextInput):
@@ -139,11 +166,10 @@ def build_symbol_drawer(target_entry):
     tabs_bar = BoxLayout(size_hint_y=None, height="32dp", spacing=3)
     grid_box = BoxLayout(orientation="vertical", size_hint_y=None, height="118dp", spacing=3)
 
-    # Обозначения вкладок: Буквица (ѦꙀɣѣ), Руны (ᛉᛟᛉ), Символы (ॐ и гексаграмма с точкой 🔯)
     tabs = [
-        ("ѦꙀɣѣ", FONT_FILE, TAB_BUKVITSA),
+        ("ѦЅɣѣ", FONT_FILE, TAB_BUKVITSA),
         ("ᛉᛟᛉ", FONT_RUNIC, TAB_RUNIC),
-        ("ॐ  🔯", FONT_SYM2, TAB_SACRED),
+        ("ॐ  ✡", FONT_FILE, TAB_SACRED),
     ]
     tab_btns = []
 
@@ -179,7 +205,7 @@ def build_symbol_drawer(target_entry):
             )
             inner_lbl = BoxLayout(orientation="horizontal", padding=[6, 0], spacing=4)
             lbl_om = Label(text="ॐ", font_name=FONT_DEVA, font_size="16sp", bold=True)
-            lbl_hex = Label(text="🔯", font_name=FONT_SYM2, font_size="15sp")
+            lbl_hex = Label(text="✡", font_name=FONT_FILE, font_size="16sp")
             inner_lbl.add_widget(lbl_om)
             inner_lbl.add_widget(lbl_hex)
             tb.add_widget(inner_lbl)
@@ -223,24 +249,27 @@ def make_card(sender, text, is_ai, notify_fn):
     card.add_widget(hdr)
 
     safe = clean_text(text)
-    chunks = [safe[i:i + 1500] for i in range(0, len(safe), 1500)] or [""]
+    segments = split_mixed_segments(safe)
     body_widgets = []
 
-    for part in chunks:
-        part_font = pick_font_for_text(part)
-        body = SelectableText(
-            text=part,
-            font_name=part_font,
-            size_hint_y=None,
-            background_normal="",
-            background_color=(0.98, 0.96, 0.93, 1) if is_ai else (0.93, 0.95, 0.97, 1),
-            foreground_color=(0.169, 0.129, 0.094, 1),
-            font_size="15sp",
-            padding=[8, 6],
-        )
-        body.bind(minimum_height=body.setter("height"))
-        body_widgets.append(body)
-        card.add_widget(body)
+    for seg_text, seg_font in segments:
+        if not seg_text.strip() and len(segments) > 1:
+            continue
+        chunks = [seg_text[i:i + 1500] for i in range(0, len(seg_text), 1500)] or [""]
+        for part in chunks:
+            body = SelectableText(
+                text=part,
+                font_name=seg_font,
+                size_hint_y=None,
+                background_normal="",
+                background_color=(0.98, 0.96, 0.93, 1) if is_ai else (0.93, 0.95, 0.97, 1),
+                foreground_color=(0.169, 0.129, 0.094, 1),
+                font_size="15sp",
+                padding=[8, 6],
+            )
+            body.bind(minimum_height=body.setter("height"))
+            body_widgets.append(body)
+            card.add_widget(body)
 
     def copy_smart(instance):
         selected = "\n".join(w.selection_text for w in body_widgets if w.selection_text).strip()
