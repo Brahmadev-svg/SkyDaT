@@ -1,18 +1,10 @@
-import sys, traceback
-def _excepthook(t, v, tb):
-    err = "".join(traceback.format_exception(t, v, tb))
-    for p in ["/storage/emulated/0/Documents/work/crash.log", "/sdcard/crash.log"]:
-        try:
-            with open(p, "w", encoding="utf-8") as f: f.write(err)
-            break
-        except Exception: pass
-sys.excepthook = _excepthook
-import os, re, base64, threading
+import os, re, json, base64, threading
 import requests, certifi
 
 from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
+from kivy.utils import platform
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
@@ -23,20 +15,71 @@ from kivy.uix.filechooser import FileChooserListView
 from kivy.core.clipboard import Clipboard
 
 WORK_DIR = "/storage/emulated/0/Documents/work"
-try:
-    os.makedirs(WORK_DIR, exist_ok=True)
-except Exception:
-    pass
+CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
 
-API_URL = "https://" + "text.pollinations.ai" + "/openai"
+DEFAULT_CONFIG = {
+    "api_url": "https://pollinations.ai",
+    "api_key": "",
+    "model": "openai",
+    "temperature": 0.4
+}
+
 SYSTEM_PROMPT = (
     "Ты — соавтор и технический ассистент проекта «Летопись Пробуждения» • Том VI. "
     "Автор: ДживанМукта Ата Брахмадев (Сергеев Сергей Владимирович). "
     "Среда: Android / Termux, папка /storage/emulated/0/Documents/work, чистый Pillow. "
-    "Правила: всегда используй букву «Ёё», сохраняй санскритские термины, выдавай код цельными блоками."
+    "Правила: всегда используй букву «Ё», сохраняй санскритские термины, выдавай код цельными блоками."
 )
 
 Window.softinput_mode = "below_target"
+
+
+def ensure_storage_access():
+    if platform != "android":
+        return True
+    try:
+        from jnius import autoclass
+        BuildVersion = autoclass("android.os.Build$VERSION")
+        if BuildVersion.SDK_INT < 30:
+            from android.permissions import request_permissions, Permission
+            request_permissions([
+                Permission.READ_EXTERNAL_STORAGE,
+                Permission.WRITE_EXTERNAL_STORAGE
+            ])
+            return True
+
+        Environment = autoclass("android.os.Environment")
+        if Environment.isExternalStorageManager():
+            return True
+
+        PythonActivity = autoclass("org.kivy.android.PythonActivity")
+        Settings = autoclass("android.provider.Settings")
+        Intent = autoclass("android.content.Intent")
+        Uri = autoclass("android.net.Uri")
+
+        activity = PythonActivity.mActivity
+        intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+        uri = Uri.fromParts("package", activity.getPackageName(), None)
+        intent.setData(uri)
+        activity.startActivity(intent)
+        return False
+    except Exception:
+        return False
+
+
+def get_config():
+    try:
+        os.makedirs(WORK_DIR, exist_ok=True)
+        if not os.path.exists(CONFIG_PATH):
+            with open(CONFIG_PATH, "w", encoding="utf-8") as f:
+                json.dump(DEFAULT_CONFIG, f, indent=4, ensure_ascii=False)
+            return DEFAULT_CONFIG.copy()
+        with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            data = json.load(f)
+            return {**DEFAULT_CONFIG, **data}
+    except Exception:
+        return DEFAULT_CONFIG.copy()
+
 
 class SkyDaTAndroid(App):
     def build(self):
@@ -88,7 +131,7 @@ class SkyDaTAndroid(App):
             background_normal="",
             background_color=(0.984, 0.973, 0.953, 1),
             foreground_color=(0.169, 0.129, 0.094, 1),
-            font_size="16sp"
+            font_size="16sp",
         )
         btn_send = Button(
             text=">>",
@@ -108,6 +151,12 @@ class SkyDaTAndroid(App):
         root.add_widget(inner)
         return root
 
+    def on_start(self):
+        if ensure_storage_access():
+            get_config()
+        else:
+            self.log("[!] Включите «Доступ ко всем файлам» для SkyDaT в открывшихся настройках Android.")
+
     def log(self, text):
         self.chat.text += text + "\n\n"
         self.chat.cursor = (0, len(self.chat.text))
@@ -119,7 +168,12 @@ class SkyDaTAndroid(App):
         self.chat.text = "[*] Намаскарам, Брахмадев! Память и экран SkyDaT очищены.\n\n"
 
     def pick_file(self, instance):
-        chooser = FileChooserListView(path="/storage/emulated/0")
+        if not ensure_storage_access():
+            self.log("[!] Разрешите доступ ко всем файлам и снова нажмите «+Файл».")
+            return
+
+        start_path = WORK_DIR if os.path.exists(WORK_DIR) else "/storage/emulated/0"
+        chooser = FileChooserListView(path=start_path)
         box = BoxLayout(orientation="vertical")
         box.add_widget(chooser)
         btn = Button(text="Прикрепить выбранный файл", size_hint_y=None, height="48dp")
@@ -139,6 +193,10 @@ class SkyDaTAndroid(App):
         if not self.last_reply:
             self.log("[!] Пока нечего сохранять.")
             return
+        if not ensure_storage_access():
+            self.log("[!] Разрешите доступ ко всем файлам и повторите сохранение.")
+            return
+
         box = BoxLayout(orientation="vertical", padding=10, spacing=10)
         fname_in = TextInput(text="script.py", multiline=False, size_hint_y=None, height="46dp")
         btn = Button(text="Сохранить в work", size_hint_y=None, height="46dp")
@@ -147,12 +205,17 @@ class SkyDaTAndroid(App):
         popup = Popup(title="Имя файла в work", content=box, size_hint=(0.85, 0.35))
 
         def do_save(inst):
-            fname = os.path.basename(fname_in.text.strip()) or "output.txt"
-            code_match = re.search(r"```(?:python)?\n(.*?)```", self.last_reply, re.DOTALL)
-            content = code_match.group(1).strip() if (fname.endswith(".py") and code_match) else self.last_reply
-            with open(os.path.join(WORK_DIR, fname), "w", encoding="utf-8") as f:
-                f.write(content)
-            self.log(f"Сохранено: {WORK_DIR}/{fname}")
+            try:
+                os.makedirs(WORK_DIR, exist_ok=True)
+                fname = os.path.basename(fname_in.text.strip()) or "output.txt"
+                code_match = re.search(r"```(?:python)?\n(.*?)```", self.last_reply, re.DOTALL)
+                content = code_match.group(1).strip() if (fname.endswith(".py") and code_match) else self.last_reply
+                out_path = os.path.join(WORK_DIR, fname)
+                with open(out_path, "w", encoding="utf-8") as f:
+                    f.write(content)
+                self.log(f"Сохранено: {out_path}")
+            except Exception as e:
+                self.log(f"[X] Ошибка сохранения: {e}")
             popup.dismiss()
 
         btn.bind(on_release=do_save)
@@ -192,14 +255,45 @@ class SkyDaTAndroid(App):
                 req_messages[-1] = {"role": "user", "content": f"{text}\n\n--- ФАЙЛ ---\n{fdata}"}
 
         try:
-            r = requests.post(API_URL, json={"model": "openai", "messages": req_messages, "temperature": 0.4}, timeout=90, verify=certifi.where())
-            reply = r.json()["choices"][0]["message"]["content"]
+            cfg = get_config()
+            headers = {"Content-Type": "application/json"}
+            if cfg.get("api_key"):
+                headers["Authorization"] = f"Bearer {cfg['api_key']}"
+
+            payload = {
+                "model": cfg.get("model", "openai"),
+                "messages": req_messages,
+                "temperature": cfg.get("temperature", 0.4)
+            }
+
+            r = requests.post(
+                cfg["api_url"],
+                json=payload,
+                headers=headers,
+                timeout=90,
+                verify=certifi.where()
+            )
+            r.raise_for_status()
+
+            ctype = r.headers.get("Content-Type", "")
+            if "application/json" in ctype or r.text.lstrip().startswith("{"):
+                data = r.json()
+                if isinstance(data, dict) and "choices" in data and data["choices"]:
+                    reply = data["choices"][0].get("message", {}).get("content", "")
+                elif isinstance(data, dict) and "error" in data:
+                    raise RuntimeError(f"API: {data['error']}")
+                else:
+                    reply = json.dumps(data, ensure_ascii=False)
+            else:
+                reply = r.text.strip()
+
             self.last_reply = reply
             self.history.append({"role": "assistant", "content": reply})
-            Clock.schedule_once(lambda dt: self.log(f"SkyDaT >\n{reply}\n" + "—" * 28))
+            Clock.schedule_once(lambda dt: self.log(f"SkyDaT >\n{reply}\n" + "-" * 28))
         except Exception as e:
             err_txt = str(e)
             Clock.schedule_once(lambda dt, m=err_txt: self.log(f"[X] Ошибка связи: {m}"))
+
 
 if __name__ == "__main__":
     SkyDaTAndroid().run()
