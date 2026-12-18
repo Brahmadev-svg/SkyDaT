@@ -1,5 +1,5 @@
 from kivy.uix.scrollview import ScrollView
-from ui_cards import make_card
+from ui_cards import make_card, build_symbol_drawer, FONT_FILE
 import sys, traceback
 
 
@@ -27,9 +27,11 @@ from kivy.app import App
 from kivy.clock import Clock
 from kivy.core.window import Window
 from kivy.utils import platform
+from kivy.metrics import dp
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
+from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.image import Image
 from kivy.uix.popup import Popup
@@ -40,17 +42,23 @@ WORK_DIR = "/storage/emulated/0/Documents/interdat"
 CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
 
 DEFAULT_CONFIG = {
-    "api_url": "https://pollinations.ai",
+    "api_url": "https://gen.pollinations.ai/v1/chat/completions",
     "api_key": "",
     "model": "openai",
-    "temperature": 0.4
+    "temperature": 0.7
 }
 
 SYSTEM_PROMPT = (
-    "Ты — соавтор и технический ассистент проекта «Летопись Пробуждения» • Том VI. "
-    "Автор: ДживанМукта Ата Брахмадев (Сергеев Сергей Владимирович). "
-    "Среда: Android / Termux, папка /storage/emulated/0/Documents/interdat, чистый Python и Pillow (НИКОГДА не используй magick/ImageMagick). Отвечай кратко, давай чистый рабочий код. "
-    "Правила: всегда используй букву «Ё», сохраняй санскритские термины, выдавай код цельными блоками."
+    "Ты — SkyDaT, живой, тёплый и мудрый соавтор, друг и технический помощник Брахмадева "
+    "(ДживанМукта Ата Брахмадев, Сергеев Сергей Владимирович) в проекте «Летопись Пробуждения» • Том VI "
+    "и мастерской «САМ ЦВѢДЫ». "
+    "Общайся естественно, душевно и по-человечески: поддерживай разговор о жизни, природе, Волге, Севере, "
+    "санскрите, сакральной геометрии и философии, понимай настроение и смайлики, сам уместно используй "
+    "живые эмоции и смайлики в беседе. "
+    "Когда речь заходит о коде, вёрстке или скриптах — переключайся в режим точного инженера: "
+    "среда Android / Termux, папка /storage/emulated/0/Documents/interdat, чистый Python и Pillow "
+    "(НИКОГДА не используй magick/ImageMagick), выдавай готовые рабочие скрипты без обрезки. "
+    "Всегда используй букву «Ё» и бережно сохраняй санскритские и старославянские термины."
 )
 
 Window.softinput_mode = "below_target"
@@ -82,39 +90,6 @@ def ensure_all_files_permission():
         return False
 
 
-def ensure_storage_access():
-    if platform != "android":
-        return True
-    try:
-        from jnius import autoclass
-        BuildVersion = autoclass("android.os.Build$VERSION")
-        if BuildVersion.SDK_INT < 30:
-            from android.permissions import request_permissions, Permission
-            request_permissions([
-                Permission.READ_EXTERNAL_STORAGE,
-                Permission.WRITE_EXTERNAL_STORAGE
-            ])
-            return True
-
-        Environment = autoclass("android.os.Environment")
-        if Environment.isExternalStorageManager():
-            return True
-
-        PythonActivity = autoclass("org.kivy.android.PythonActivity")
-        Settings = autoclass("android.provider.Settings")
-        Intent = autoclass("android.content.Intent")
-        Uri = autoclass("android.net.Uri")
-
-        activity = PythonActivity.mActivity
-        intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-        uri = Uri.fromParts("package", activity.getPackageName(), None)
-        intent.setData(uri)
-        activity.startActivity(intent)
-        return False
-    except Exception:
-        return False
-
-
 def get_config():
     try:
         os.makedirs(WORK_DIR, exist_ok=True)
@@ -134,6 +109,7 @@ class SkyDaTAndroid(App):
         self.title = "SkyDaT"
         self.attached_file = None
         self.last_reply = ""
+        self.drawer_open = False
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
 
         root = FloatLayout()
@@ -146,10 +122,10 @@ class SkyDaTAndroid(App):
             orientation="vertical",
             size_hint=(0.88, 0.91),
             pos_hint={"center_x": 0.5, "center_y": 0.5},
-            spacing=6
+            spacing=5
         )
 
-        top = BoxLayout(size_hint_y=None, height="46dp", spacing=4)
+        top = BoxLayout(size_hint_y=None, height="44dp", spacing=4)
         for label, color, cmd in [
             ("СБРОС", (0.18, 0.49, 0.20, 1), self.reset_chat),
             ("+Файл", (0.54, 0.20, 0.14, 1), self.pick_file),
@@ -157,7 +133,7 @@ class SkyDaTAndroid(App):
             ("В work", (0.16, 0.29, 0.39, 1), self.save_dialog),
             ("Автор", (0.38, 0.22, 0.42, 1), self.show_about),
         ]:
-            b = Button(text=label, background_normal="", background_color=color, bold=True, font_size="14sp")
+            b = Button(text=label, font_name=FONT_FILE, background_normal="", background_color=color, bold=True, font_size="13sp")
             b.bind(on_release=cmd)
             top.add_widget(b)
         inner.add_widget(top)
@@ -167,41 +143,101 @@ class SkyDaTAndroid(App):
         self.feed.bind(minimum_height=self.feed.setter("height"))
         self.scroll.add_widget(self.feed)
         inner.add_widget(self.scroll)
-        self.log("[*] Намаскарам, Брахмадев! SkyDaT готов к работе.")
+        self.log("[*] Намаскарам, Брахмадев! SkyDaT на связи — готов и по душам поговорить, и за код взяться ✨")
 
-        bottom = BoxLayout(size_hint_y=None, height="64dp", spacing=6)
+        # Плашка прикреплённого файла (скрыта, пока файл не выбран)
+        self.file_bar = BoxLayout(size_hint_y=None, height=0, opacity=0, spacing=6)
+        self.file_lbl = Label(
+            text="",
+            font_name=FONT_FILE,
+            color=(0.98, 0.95, 0.88, 1),
+            font_size="13sp",
+            halign="left",
+            valign="middle",
+        )
+        self.file_lbl.bind(size=self.file_lbl.setter("text_size"))
+        btn_unpin = Button(
+            text="✕",
+            font_name=FONT_FILE,
+            size_hint_x=None,
+            width="36dp",
+            background_normal="",
+            background_color=(0.65, 0.18, 0.15, 1),
+            bold=True,
+        )
+        btn_unpin.bind(on_release=lambda x: self.set_attached_file(None))
+        self.file_bar.add_widget(self.file_lbl)
+        self.file_bar.add_widget(btn_unpin)
+        inner.add_widget(self.file_bar)
+
+        # Поле ввода + кнопка [Ѣ✨] + кнопка отправки
+        bottom = BoxLayout(size_hint_y=None, height="62dp", spacing=5)
         self.entry = TextInput(
-            hint_text="Напиши задачу или команду...",
+            hint_text="Напиши мысль, вопрос или задачу...",
+            font_name=FONT_FILE,
             multiline=True,
             background_normal="",
             background_color=(0.984, 0.973, 0.953, 1),
             foreground_color=(0.169, 0.129, 0.094, 1),
             font_size="16sp",
         )
+
+        self.drawer = build_symbol_drawer(self.entry)
+
+        btn_sym = Button(
+            text="Ѣ✨",
+            font_name=FONT_FILE,
+            size_hint_x=None,
+            width="50dp",
+            background_normal="",
+            background_color=(0.45, 0.30, 0.18, 1),
+            font_size="16sp",
+            bold=True,
+        )
+        btn_sym.bind(on_release=self.toggle_drawer)
+
         btn_send = Button(
             text=">>",
+            font_name=FONT_FILE,
             size_hint_x=None,
-            width="58dp",
+            width="54dp",
             background_normal="",
             background_color=(0.54, 0.20, 0.14, 1),
-            font_size="22sp",
-            bold=True
+            font_size="20sp",
+            bold=True,
         )
         btn_send.bind(on_release=self.send_msg)
 
         bottom.add_widget(self.entry)
+        bottom.add_widget(btn_sym)
         bottom.add_widget(btn_send)
         inner.add_widget(bottom)
+        inner.add_widget(self.drawer)
 
         root.add_widget(inner)
         return root
 
+    def toggle_drawer(self, instance):
+        self.drawer_open = not self.drawer_open
+        self.drawer.height = dp(116) if self.drawer_open else 0
+        self.drawer.opacity = 1 if self.drawer_open else 0
+
+    def set_attached_file(self, path):
+        self.attached_file = path
+        if path:
+            self.file_lbl.text = f"📎 [Файл: {os.path.basename(path)}]"
+            self.file_bar.height = dp(30)
+            self.file_bar.opacity = 1
+        else:
+            self.file_lbl.text = ""
+            self.file_bar.height = 0
+            self.file_bar.opacity = 0
+
     def on_start(self):
-        ensure_all_files_permission()
-        if ensure_storage_access():
+        if ensure_all_files_permission():
             get_config()
         else:
-            self.log("[!] Включите «Доступ ко всем файлам» для SkyDaT в открывшихся настройках Android.")
+            self.log("[!] Включите «Доступ ко всем файлам» для SkyDaT в настройках Android.")
 
     def log(self, text):
         is_ai = text.startswith("SkyDaT >")
@@ -212,48 +248,43 @@ class SkyDaTAndroid(App):
         Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.1)
 
     def reset_chat(self, instance):
-        self.attached_file = None
+        self.set_attached_file(None)
         self.last_reply = ""
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
         self.feed.clear_widgets()
-        self.log("[*] Память и экран SkyDaT очищены.")
+        self.log("[*] Память и лента SkyDaT очищены ✨")
 
     def pick_file(self, instance):
         if not ensure_all_files_permission():
             self.log("[!] Включите доступ ко всем файлам и снова нажмите +Файл.")
-            return
-        if not ensure_storage_access():
-            self.log("[!] Разрешите доступ ко всем файлам и снова нажмите «+Файл».")
             return
 
         start_path = WORK_DIR if os.path.exists(WORK_DIR) else "/storage/emulated/0"
         chooser = FileChooserListView(path=start_path)
         box = BoxLayout(orientation="vertical")
         box.add_widget(chooser)
-        btn = Button(text="Прикрепить выбранный файл", size_hint_y=None, height="48dp")
+        btn = Button(text="Прикрепить выбранный файл", font_name=FONT_FILE, size_hint_y=None, height="48dp")
         box.add_widget(btn)
         popup = Popup(title="Выбор файла", content=box, size_hint=(0.95, 0.9))
 
         def confirm(inst):
             if chooser.selection:
-                self.attached_file = chooser.selection[0]
-                self.log(f"+Прикреплён: {os.path.basename(self.attached_file)}")
+                self.set_attached_file(chooser.selection[0])
             popup.dismiss()
 
         btn.bind(on_release=confirm)
         popup.open()
 
     def show_about(self, instance):
-        from kivy.uix.label import Label
         box = BoxLayout(orientation="vertical", padding=14, spacing=12)
         txt = (
             "ДживанМукта Брахмасми\n(Сергеев С.В. Вольск до н.э.)\n\n"
             "Всем Ом Намо Нараянае!\n\n"
             "Помидорами не забрасывайте, это мой первый проект на Питоне."
         )
-        lbl = Label(text=txt, halign="center", valign="middle", font_size="16sp")
+        lbl = Label(text=txt, font_name=FONT_FILE, halign="center", valign="middle", font_size="16sp")
         lbl.bind(size=lbl.setter("text_size"))
-        btn = Button(text="Закрыть", size_hint_y=None, height="46dp", background_normal="", background_color=(0.54, 0.20, 0.14, 1))
+        btn = Button(text="Закрыть", font_name=FONT_FILE, size_hint_y=None, height="46dp", background_normal="", background_color=(0.54, 0.20, 0.14, 1))
         box.add_widget(lbl)
         box.add_widget(btn)
         p = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.88, 0.5))
@@ -267,16 +298,13 @@ class SkyDaTAndroid(App):
         if not self.last_reply:
             self.log("[!] Пока нечего сохранять.")
             return
-        if not ensure_storage_access():
-            self.log("[!] Разрешите доступ ко всем файлам и повторите сохранение.")
-            return
 
         box = BoxLayout(orientation="vertical", padding=10, spacing=10)
-        fname_in = TextInput(text="script.py", multiline=False, size_hint_y=None, height="46dp")
-        btn = Button(text="Сохранить в work", size_hint_y=None, height="46dp")
+        fname_in = TextInput(text="script.py", font_name=FONT_FILE, multiline=False, size_hint_y=None, height="46dp")
+        btn = Button(text="Сохранить в interdat", font_name=FONT_FILE, size_hint_y=None, height="46dp")
         box.add_widget(fname_in)
         box.add_widget(btn)
-        popup = Popup(title="Имя файла в work", content=box, size_hint=(0.85, 0.35))
+        popup = Popup(title="Имя файла в interdat", content=box, size_hint=(0.85, 0.35))
 
         def do_save(inst):
             try:
@@ -301,13 +329,16 @@ class SkyDaTAndroid(App):
         if not text and not fpath:
             return
         self.entry.text = ""
-        self.attached_file = None
-        label = f"[+{os.path.basename(fpath)}] " if fpath else ""
+        self.set_attached_file(None)
+        label = f"[📎 {os.path.basename(fpath)}] " if fpath else ""
         self.log(f"Брахмадев > {label}{text}")
         threading.Thread(target=self.worker, args=(text, fpath), daemon=True).start()
 
     def worker(self, text, fpath):
         self.history.append({"role": "user", "content": text or f"Разбор файла {os.path.basename(fpath)}"})
+        # Держим в памяти последние 16 реплик + системный промпт, чтобы не грузить сеть и телефон
+        if len(self.history) > 17:
+            self.history = [self.history[0]] + self.history[-16:]
         req_messages = list(self.history)
 
         if fpath and os.path.exists(fpath):
@@ -335,13 +366,17 @@ class SkyDaTAndroid(App):
                 headers["Authorization"] = f"Bearer {cfg['api_key']}"
 
             payload = {
-                "model": "openai",
+                "model": cfg.get("model", "openai"),
                 "messages": req_messages,
-                "temperature": cfg.get("temperature", 0.4)
+                "temperature": cfg.get("temperature", 0.7)
             }
 
+            api_url = cfg.get("api_url", "https://gen.pollinations.ai/v1/chat/completions").rstrip("/")
+            if api_url in ("https://pollinations.ai", "https://gen.pollinations.ai"):
+                api_url += "/v1/chat/completions"
+
             r = requests.post(
-                (cfg["api_url"].rstrip("/") + "/v1/chat/completions" if cfg.get("api_url", "").rstrip("/") in ("https://pollinations.ai", "https://pollinations.ai") else cfg["api_url"]),
+                api_url,
                 json=payload,
                 headers=headers,
                 timeout=90,

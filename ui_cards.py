@@ -8,10 +8,44 @@ from kivy.core.clipboard import Clipboard
 
 FONT_FILE = "DejaVuSans.ttf" if os.path.exists("DejaVuSans.ttf") else "Roboto"
 
+# Смайлы и символы Тома VI, которые чётко рисует DejaVuSans.ttf на Android
+QUICK_SYMBOLS = [
+    "Ѣ", "ѣ", "Ѧ", "Ѫ", "Ѳ", "Ѵ", "ॐ", "🔱",
+    "✨", "☀", "🔥", "🌊", "🌿", "💎", "🐍", "🐉",
+    "🧭", "📜", "🙏", "❤", "⚡", "🕊", "🌟", "💫"
+]
+
 
 def clean_text(t):
-    # Оставляем кириллицу (включая старославянские ѣ, ѧ, ѫ, ѳ, ѵ, титло), санскрит и символы
+    # Удаляем только битые суррогаты и управляющие коды; эмодзи и старославянские глифы сохраняем!
     return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff]", "", str(t))
+
+
+def build_symbol_drawer(target_entry):
+    drawer = BoxLayout(
+        orientation="vertical",
+        size_hint_y=None,
+        height=0,
+        opacity=0,
+        spacing=4,
+        padding=[2, 2],
+    )
+    rows = [QUICK_SYMBOLS[:8], QUICK_SYMBOLS[8:16], QUICK_SYMBOLS[16:24]]
+    for row_syms in rows:
+        row = BoxLayout(size_hint_y=None, height="36dp", spacing=3)
+        for sym in row_syms:
+            btn = Button(
+                text=sym,
+                font_name=FONT_FILE,
+                background_normal="",
+                background_color=(0.94, 0.90, 0.84, 1),
+                color=(0.17, 0.13, 0.09, 1),
+                font_size="16sp",
+            )
+            btn.bind(on_release=lambda x, s=sym: target_entry.insert_text(s))
+            row.add_widget(btn)
+        drawer.add_widget(row)
+    return drawer
 
 
 def make_card(sender, text, is_ai, notify_fn):
@@ -77,4 +111,3 @@ def make_card(sender, text, is_ai, notify_fn):
         card.add_widget(bar)
 
     return card
-
