@@ -35,7 +35,7 @@ jobs:
 
       - name: Build APK
         run: |
-          yes | buildozer -v android debug > build.log 2>&1 || (grep -iE "error:|ERROR:|Exception|FAILED" -C 5 build.log | tail -n 80 && exit 1)
+          yes | buildozer -v android debug > build.log 2>&1 || (grep -B 100 "STDERR:" build.log | tail -n 100 && exit 1)
 
       - name: Upload APK or Build Log
         if: always()
