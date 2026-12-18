@@ -32,7 +32,6 @@ from kivy.graphics import Color, Rectangle
 from kivy.uix.floatlayout import FloatLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.button import Button
-from kivy.uix.behaviors import ButtonBehavior
 from kivy.uix.label import Label
 from kivy.uix.textinput import TextInput
 from kivy.uix.image import Image
@@ -67,16 +66,45 @@ SYSTEM_PROMPT = (
 Window.softinput_mode = "below_target"
 
 
-class StarSendButton(ButtonBehavior, Image):
-    def on_press(self):
-        self.opacity = 0.65
+class InstantButton(Button):
+    def __init__(self, action=None, **kwargs):
+        super().__init__(**kwargs)
+        self.action = action
 
-    def on_release(self):
-        self.opacity = 1.0
+    def on_touch_down(self, touch):
+        if not self.disabled and self.collide_point(*touch.pos):
+            self.state = "down"
+            if self.action:
+                self.action(self)
+            return True
+        return super().on_touch_down(touch)
+
+    def on_touch_up(self, touch):
+        if self.state == "down":
+            self.state = "normal"
+        return super().on_touch_up(touch)
+
+
+class StarSendButton(Image):
+    def __init__(self, action=None, **kwargs):
+        super().__init__(**kwargs)
+        self.action = action
+
+    def on_touch_down(self, touch):
+        if not self.disabled and self.collide_point(*touch.pos):
+            self.opacity = 0.6
+            if self.action:
+                self.action(self)
+            return True
+        return super().on_touch_down(touch)
+
+    def on_touch_up(self, touch):
+        if self.opacity < 1.0:
+            self.opacity = 1.0
+        return super().on_touch_up(touch)
 
 
 class BorderFrame(FloatLayout):
-    """Рисует рамку из border.png с правильными пропорциями и немятыми узорами."""
     def __init__(self, img_path, **kwargs):
         super().__init__(**kwargs)
         self.img_path = img_path
@@ -91,7 +119,6 @@ class BorderFrame(FloatLayout):
         if not tex:
             return
         tw, th = tex.size
-        # Ширина боковой полосы узора (11% от ширины картинки, но не шире 44dp на экране)
         src_band = max(40, int(tw * 0.115))
         dst_band = min(dp(42), self.width * 0.095)
 
@@ -101,14 +128,11 @@ class BorderFrame(FloatLayout):
         t_right = tex.get_region(tw - src_band, src_band, src_band, max(1, th - 2 * src_band))
 
         with self.canvas.before:
-            # Тёплый пергаментный фон внутри рамки
             Color(0.961, 0.933, 0.871, 1)
             Rectangle(pos=self.pos, size=self.size)
             Color(1, 1, 1, 1)
-            # Верхняя и нижняя полосы без сплющивания
             Rectangle(texture=t_top, pos=(self.x, self.top - dst_band), size=(self.width, dst_band))
             Rectangle(texture=t_bot, pos=(self.x, self.y), size=(self.width, dst_band))
-            # Левая и правая полосы между верхней и нижней
             mid_h = max(1, self.height - 2 * dst_band)
             Rectangle(texture=t_left, pos=(self.x, self.y + dst_band), size=(dst_band, mid_h))
             Rectangle(texture=t_right, pos=(self.right - dst_band, self.y + dst_band), size=(dst_band, mid_h))
@@ -167,7 +191,7 @@ class SkyDaTAndroid(App):
 
         root = BorderFrame(border_path)
 
-        inner = BoxLayout(
+        self.inner = BoxLayout(
             orientation="vertical",
             size_hint=(0.82, 0.89),
             pos_hint={"center_x": 0.5, "center_y": 0.5},
@@ -182,10 +206,17 @@ class SkyDaTAndroid(App):
             ("В work", (0.16, 0.29, 0.39, 1), self.save_dialog),
             ("Автор", (0.38, 0.22, 0.42, 1), self.show_about),
         ]:
-            b = Button(text=label, font_name=FONT_FILE, background_normal="", background_color=color, bold=True, font_size="12sp")
-            b.bind(on_press=cmd)
+            b = InstantButton(
+                action=cmd,
+                text=label,
+                font_name=FONT_FILE,
+                background_normal="",
+                background_color=color,
+                bold=True,
+                font_size="12sp"
+            )
             top.add_widget(b)
-        inner.add_widget(top)
+        self.inner.add_widget(top)
 
         self.scroll = ScrollView(
             do_scroll_x=False,
@@ -195,10 +226,10 @@ class SkyDaTAndroid(App):
         self.feed = BoxLayout(orientation="vertical", size_hint_y=None, spacing=8, padding=[4, 4])
         self.feed.bind(minimum_height=self.feed.setter("height"))
         self.scroll.add_widget(self.feed)
-        inner.add_widget(self.scroll)
+        self.inner.add_widget(self.scroll)
         self.log("[*] Намаскарам, Брахмадев! SkyDaT на связи — готов и по душам поговорить, и за код взяться ✦")
 
-        self.file_bar = BoxLayout(size_hint_y=None, height=0, opacity=0, disabled=True, spacing=6)
+        self.file_bar = BoxLayout(size_hint_y=None, height="30dp", spacing=6)
         self.file_lbl = Label(
             text="",
             font_name=FONT_FILE,
@@ -208,7 +239,8 @@ class SkyDaTAndroid(App):
             valign="middle",
         )
         self.file_lbl.bind(size=self.file_lbl.setter("text_size"))
-        btn_unpin = Button(
+        btn_unpin = InstantButton(
+            action=lambda x: self.set_attached_file(None),
             text="✕",
             font_name=FONT_FILE,
             size_hint_x=None,
@@ -217,10 +249,8 @@ class SkyDaTAndroid(App):
             background_color=(0.65, 0.18, 0.15, 1),
             bold=True,
         )
-        btn_unpin.bind(on_press=lambda x: self.set_attached_file(None))
         self.file_bar.add_widget(self.file_lbl)
         self.file_bar.add_widget(btn_unpin)
-        inner.add_widget(self.file_bar)
 
         bottom = BoxLayout(size_hint_y=None, height="64dp", spacing=5)
         self.entry = TextInput(
@@ -238,8 +268,12 @@ class SkyDaTAndroid(App):
         )
 
         self.drawer = build_symbol_drawer(self.entry)
+        self.drawer.height = dp(122)
+        self.drawer.opacity = 1
+        self.drawer.disabled = False
 
-        btn_sym = Button(
+        btn_sym = InstantButton(
+            action=self.toggle_drawer,
             text="Ѣ☀",
             font_name=FONT_FILE,
             size_hint_x=None,
@@ -249,10 +283,10 @@ class SkyDaTAndroid(App):
             font_size="16sp",
             bold=True,
         )
-        btn_sym.bind(on_press=self.toggle_drawer)
 
         if os.path.exists(star_path):
             btn_send = StarSendButton(
+                action=self.send_msg,
                 source=star_path,
                 allow_stretch=True,
                 keep_ratio=True,
@@ -260,7 +294,8 @@ class SkyDaTAndroid(App):
                 size=(dp(62), dp(62)),
             )
         else:
-            btn_send = Button(
+            btn_send = InstantButton(
+                action=self.send_msg,
                 text="✦",
                 font_name=FONT_FILE,
                 size_hint_x=None,
@@ -270,39 +305,39 @@ class SkyDaTAndroid(App):
                 font_size="24sp",
                 bold=True,
             )
-        btn_send.bind(on_press=self.send_msg)
 
         bottom.add_widget(self.entry)
         bottom.add_widget(btn_sym)
         bottom.add_widget(btn_send)
-        inner.add_widget(bottom)
-        inner.add_widget(self.drawer)
+        self.inner.add_widget(bottom)
 
-        root.add_widget(inner)
+        root.add_widget(self.inner)
         return root
 
-    def paste_to_entry(self, instance):
+    def paste_to_entry(self, instance=None):
         self.entry.focus = True
         self.entry.insert_text(Clipboard.paste() or "")
 
-    def toggle_drawer(self, instance):
+    def toggle_drawer(self, instance=None):
         self.drawer_open = not self.drawer_open
-        self.drawer.height = dp(122) if self.drawer_open else 0
-        self.drawer.opacity = 1 if self.drawer_open else 0
-        self.drawer.disabled = not self.drawer_open
+        if self.drawer_open:
+            if self.drawer.parent is None:
+                self.inner.add_widget(self.drawer)
+        else:
+            if self.drawer.parent is not None:
+                self.inner.remove_widget(self.drawer)
 
     def set_attached_file(self, path):
         self.attached_file = path
         if path:
             self.file_lbl.text = f"❖ [Файл: {os.path.basename(path)}]"
-            self.file_bar.height = dp(30)
-            self.file_bar.opacity = 1
-            self.file_bar.disabled = False
+            if self.file_bar.parent is None:
+                # Вставляем плашку прямо перед нижней панелью (индекс 1)
+                self.inner.add_widget(self.file_bar, index=1 if not self.drawer_open else 2)
         else:
             self.file_lbl.text = ""
-            self.file_bar.height = 0
-            self.file_bar.opacity = 0
-            self.file_bar.disabled = True
+            if self.file_bar.parent is not None:
+                self.inner.remove_widget(self.file_bar)
 
     def on_start(self):
         if ensure_all_files_permission():
@@ -318,14 +353,14 @@ class SkyDaTAndroid(App):
         self.feed.add_widget(card)
         Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.1)
 
-    def reset_chat(self, instance):
+    def reset_chat(self, instance=None):
         self.set_attached_file(None)
         self.last_reply = ""
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
         self.feed.clear_widgets()
         self.log("[*] Память и лента SkyDaT очищены ✦")
 
-    def pick_file(self, instance):
+    def pick_file(self, instance=None):
         if not ensure_all_files_permission():
             self.log("[!] Включите доступ ко всем файлам и снова нажмите +Файл.")
             return
@@ -346,7 +381,7 @@ class SkyDaTAndroid(App):
         btn.bind(on_press=confirm)
         popup.open()
 
-    def show_about(self, instance):
+    def show_about(self, instance=None):
         box = BoxLayout(orientation="vertical", padding=14, spacing=12)
         txt = (
             "ДживанМукта Брахмасми\n(Сергеев С.В. Вольск до н.э.)\n\n"
@@ -362,7 +397,7 @@ class SkyDaTAndroid(App):
         btn.bind(on_press=p.dismiss)
         p.open()
 
-    def save_dialog(self, instance):
+    def save_dialog(self, instance=None):
         if not ensure_all_files_permission():
             self.log("[!] Включите доступ ко всем файлам и повторите.")
             return
