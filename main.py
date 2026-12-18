@@ -1,5 +1,5 @@
 import os, re, base64, threading
-import requests
+import requests, certifi
 
 from kivy.app import App
 from kivy.clock import Clock
@@ -14,7 +14,10 @@ from kivy.uix.filechooser import FileChooserListView
 from kivy.core.clipboard import Clipboard
 
 WORK_DIR = "/storage/emulated/0/Documents/work"
-os.makedirs(WORK_DIR, exist_ok=True)
+try:
+    os.makedirs(WORK_DIR, exist_ok=True)
+except Exception:
+    pass
 
 API_URL = "https://" + "text.pollinations.ai" + "/openai"
 SYSTEM_PROMPT = (
@@ -49,9 +52,9 @@ class SkyDaTAndroid(App):
         top = BoxLayout(size_hint_y=None, height="46dp", spacing=4)
         for label, color, cmd in [
             ("● СБРОС", (0.18, 0.49, 0.20, 1), self.reset_chat),
-            ("📎 Файл", (0.54, 0.20, 0.14, 1), self.pick_file),
-            ("📋 Вставить", (0.36, 0.25, 0.20, 1), lambda x: self.entry.insert_text(Clipboard.paste() or "")),
-            ("💾 В work", (0.16, 0.29, 0.39, 1), self.save_dialog),
+            ("+Файл", (0.54, 0.20, 0.14, 1), self.pick_file),
+            ("Вставить", (0.36, 0.25, 0.20, 1), lambda x: self.entry.insert_text(Clipboard.paste() or "")),
+            ("В work", (0.16, 0.29, 0.39, 1), self.save_dialog),
         ]:
             b = Button(text=label, background_normal="", background_color=color, bold=True, font_size="14sp")
             b.bind(on_release=cmd)
@@ -59,7 +62,7 @@ class SkyDaTAndroid(App):
         inner.add_widget(top)
 
         self.chat = TextInput(
-            text="🔱 Намаскарам, Брахмадев! SkyDaT готов к работе.\n\n",
+            text="[*] Намаскарам, Брахмадев! SkyDaT готов к работе.\n\n",
             readonly=True,
             background_normal="",
             background_color=(0.957, 0.937, 0.902, 1),
@@ -104,7 +107,7 @@ class SkyDaTAndroid(App):
         self.attached_file = None
         self.last_reply = ""
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
-        self.chat.text = "🔱 Намаскарам, Брахмадев! Память и экран SkyDaT очищены.\n\n"
+        self.chat.text = "[*] Намаскарам, Брахмадев! Память и экран SkyDaT очищены.\n\n"
 
     def pick_file(self, instance):
         chooser = FileChooserListView(path="/storage/emulated/0")
@@ -117,7 +120,7 @@ class SkyDaTAndroid(App):
         def confirm(inst):
             if chooser.selection:
                 self.attached_file = chooser.selection[0]
-                self.log(f"📎 Прикреплён: {os.path.basename(self.attached_file)}")
+                self.log(f"+Прикреплён: {os.path.basename(self.attached_file)}")
             popup.dismiss()
 
         btn.bind(on_release=confirm)
@@ -125,7 +128,7 @@ class SkyDaTAndroid(App):
 
     def save_dialog(self, instance):
         if not self.last_reply:
-            self.log("⚠️ Пока нечего сохранять.")
+            self.log("[!] Пока нечего сохранять.")
             return
         box = BoxLayout(orientation="vertical", padding=10, spacing=10)
         fname_in = TextInput(text="script.py", multiline=False, size_hint_y=None, height="46dp")
@@ -140,7 +143,7 @@ class SkyDaTAndroid(App):
             content = code_match.group(1).strip() if (fname.endswith(".py") and code_match) else self.last_reply
             with open(os.path.join(WORK_DIR, fname), "w", encoding="utf-8") as f:
                 f.write(content)
-            self.log(f"💾 Сохранено: {WORK_DIR}/{fname}")
+            self.log(f"Сохранено: {WORK_DIR}/{fname}")
             popup.dismiss()
 
         btn.bind(on_release=do_save)
@@ -153,7 +156,7 @@ class SkyDaTAndroid(App):
             return
         self.entry.text = ""
         self.attached_file = None
-        label = f"[📎 {os.path.basename(fpath)}] " if fpath else ""
+        label = f"[+{os.path.basename(fpath)}] " if fpath else ""
         self.log(f"Брахмадев > {label}{text}")
         threading.Thread(target=self.worker, args=(text, fpath), daemon=True).start()
 
@@ -180,13 +183,13 @@ class SkyDaTAndroid(App):
                 req_messages[-1] = {"role": "user", "content": f"{text}\n\n--- ФАЙЛ ---\n{fdata}"}
 
         try:
-            r = requests.post(API_URL, json={"model": "openai", "messages": req_messages, "temperature": 0.4}, timeout=90)
+            r = requests.post(API_URL, json={"model": "openai", "messages": req_messages, "temperature": 0.4}, timeout=90, verify=certifi.where())
             reply = r.json()["choices"][0]["message"]["content"]
             self.last_reply = reply
             self.history.append({"role": "assistant", "content": reply})
             Clock.schedule_once(lambda dt: self.log(f"SkyDaT >\n{reply}\n" + "—" * 28))
         except Exception as e:
-            Clock.schedule_once(lambda dt: self.log(f"❌ Ошибка связи: {e}"))
+            Clock.schedule_once(lambda dt: self.log(f"[X] Ошибка связи: {e}"))
 
 if __name__ == "__main__":
     SkyDaTAndroid().run()
