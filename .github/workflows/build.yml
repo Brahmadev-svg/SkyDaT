@@ -35,7 +35,7 @@ jobs:
 
       - name: Build APK
         run: |
-          yes | buildozer -v android debug > build.log 2>&1 || (tail -n 60 build.log && exit 1)
+          yes | buildozer -v android debug > build.log 2>&1 || (tail -n 130 build.log && exit 1)
 
       - name: Upload APK or Build Log
         if: always()
