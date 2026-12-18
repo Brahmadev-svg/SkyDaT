@@ -10,10 +10,65 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 _local_font = os.path.join(BASE_DIR, "DejaVuSans.ttf")
 FONT_FILE = _local_font if os.path.exists(_local_font) else "DejaVuSans.ttf"
 
-QUICK_SYMBOLS = [
-    "Ѣ", "ѣ", "Ѧ", "Ѫ", "Ѳ", "Ѵ", "Ѿ", "☸",
-    "☀", "☽", "★", "✦", "❖", "❀", "✿", "⚛",
-    "♥", "⚡", "☯", "∞", "⚜", "⚔", "♫", "✓"
+def _pick_sys_font(candidates):
+    for p in candidates:
+        if os.path.exists(p):
+            return p
+    return FONT_FILE
+
+FONT_RUNIC = _pick_sys_font([
+    os.path.join(BASE_DIR, "NotoSansRunic-Regular.ttf"),
+    "/system/fonts/NotoSansRunic-Regular.ttf",
+])
+FONT_DEVA = _pick_sys_font([
+    os.path.join(BASE_DIR, "NotoSansDevanagari-VF.ttf"),
+    "/system/fonts/NotoSansDevanagari-VF.ttf",
+    "/system/fonts/NotoSansDevanagari-Regular.ttf",
+])
+FONT_SYM1 = _pick_sys_font([
+    os.path.join(BASE_DIR, "NotoSansSymbols-Regular-Subsetted.ttf"),
+    "/system/fonts/NotoSansSymbols-Regular-Subsetted.ttf",
+])
+FONT_SYM2 = _pick_sys_font([
+    os.path.join(BASE_DIR, "NotoSansSymbols-Regular-Subsetted2.ttf"),
+    "/system/fonts/NotoSansSymbols-Regular-Subsetted2.ttf",
+])
+FONT_TIBET = _pick_sys_font([
+    os.path.join(BASE_DIR, "NotoSansTibetan-VF.ttf"),
+    "/system/fonts/NotoSansTibetan-VF.ttf",
+    "/system/fonts/NotoSansTibetan-Regular.ttf",
+    "/system/fonts/DroidSansFallback.ttf",
+])
+
+# Наборы для 3 вкладок: в каждой обязательно есть гексаграмма ✡, трезубец 🔱 и сердце ♥
+# В TAB_BUKVITSA добавлены Ꙁ и ꙁ (Земля)
+TAB_BUKVITSA = [
+    ("Ѣ", FONT_FILE), ("ѣ", FONT_FILE), ("Ѧ", FONT_FILE), ("Ѫ", FONT_FILE),
+    ("Ѿ", FONT_FILE), ("ѿ", FONT_FILE), ("Ѳ", FONT_FILE), ("Ѵ", FONT_FILE),
+    ("ꙋ", FONT_FILE), ("ɣ", FONT_FILE), ("Ѡ", FONT_FILE), ("ѡ", FONT_FILE),
+    ("Ѥ", FONT_FILE), ("ѥ", FONT_FILE), ("Ѭ", FONT_FILE), ("ѭ", FONT_FILE),
+    ("Ѩ", FONT_FILE), ("ѩ", FONT_FILE), ("Ї", FONT_FILE), ("Ꙁ", FONT_FILE),
+    ("ꙁ", FONT_FILE), ("✡", FONT_FILE), ("🔱", FONT_SYM2), ("♥", FONT_FILE),
+]
+
+TAB_RUNIC = [
+    ("ᚠ", FONT_RUNIC), ("ᚢ", FONT_RUNIC), ("ᚦ", FONT_RUNIC), ("ᚨ", FONT_RUNIC),
+    ("ᚱ", FONT_RUNIC), ("ᚲ", FONT_RUNIC), ("ᚷ", FONT_RUNIC), ("ᚹ", FONT_RUNIC),
+    ("ᚺ", FONT_RUNIC), ("ᚾ", FONT_RUNIC), ("ᛁ", FONT_RUNIC), ("ᛃ", FONT_RUNIC),
+    ("ᛇ", FONT_RUNIC), ("ᛈ", FONT_RUNIC), ("ᛉ", FONT_RUNIC), ("ᛊ", FONT_RUNIC),
+    ("ᛏ", FONT_RUNIC), ("ᛒ", FONT_RUNIC), ("ᛖ", FONT_RUNIC), ("ᛗ", FONT_RUNIC),
+    ("ᛚ", FONT_RUNIC), ("ᛜ", FONT_RUNIC), ("ᛞ", FONT_RUNIC), ("ᛟ", FONT_RUNIC),
+    ("᛬", FONT_RUNIC), ("᛫", FONT_RUNIC), ("✡", FONT_FILE), ("🔱", FONT_SYM2),
+    ("♥", FONT_FILE), ("✦", FONT_FILE), ("☸", FONT_FILE), ("∞", FONT_FILE),
+]
+
+TAB_SACRED = [
+    ("✡", FONT_FILE), ("🔱", FONT_SYM2), ("♥", FONT_FILE), ("ॐ", FONT_DEVA),
+    ("ཨོཾ", FONT_TIBET), ("🕉", FONT_SYM1), ("🔯", FONT_SYM2), ("☸", FONT_FILE),
+    ("☯", FONT_FILE), ("⚛", FONT_FILE), ("☀", FONT_FILE), ("☽", FONT_FILE),
+    ("★", FONT_FILE), ("✦", FONT_FILE), ("❖", FONT_FILE), ("❀", FONT_FILE),
+    ("✿", FONT_FILE), ("⚡", FONT_FILE), ("∞", FONT_FILE), ("⚜", FONT_FILE),
+    ("⚔", FONT_FILE), ("♫", FONT_FILE), ("✓", FONT_FILE), ("🪬", FONT_SYM2),
 ]
 
 EMOJI_FALLBACK = {
@@ -25,6 +80,7 @@ EMOJI_FALLBACK = {
     "💙": "♥", "🕊": "☮", "👋": "✦", "😊": "☺",
     "😄": "☺", "😉": "☺", "🤔": "?", "👍": "✓",
     "✅": "✓", "❌": "✕", "⚠": "!", "🚀": "▲",
+    "❤️‍🔥": "♥", "♥️": "♥", "🤍": "♥",
 }
 
 
@@ -33,8 +89,24 @@ def clean_text(t):
     for em, repl in EMOJI_FALLBACK.items():
         s = s.replace(em, repl)
     s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\ud800-\udfff\ufe00-\ufe0f]", "", s)
-    s = "".join(ch if ord(ch) <= 0xFFFF else "❖" for ch in s)
     return s
+
+
+def pick_font_for_text(text):
+    runic = sum(1 for c in text if 0x16A0 <= ord(c) <= 0x16FF)
+    deva = sum(1 for c in text if 0x0900 <= ord(c) <= 0x097F)
+    tibet = sum(1 for c in text if 0x0F00 <= ord(c) <= 0x0FFF)
+    cyr = sum(1 for c in text if 0x0400 <= ord(c) <= 0x052F)
+    if cyr == 0:
+        if runic > 0 and runic >= max(deva, tibet):
+            return FONT_RUNIC
+        if deva > 0 and deva >= tibet:
+            return FONT_DEVA
+        if tibet > 0:
+            return FONT_TIBET
+        if "🔱" in text or "🕉" in text or "🔯" in text:
+            return FONT_SYM2
+    return FONT_FILE
 
 
 class SelectableText(TextInput):
@@ -60,24 +132,75 @@ def build_symbol_drawer(target_entry):
         height=0,
         opacity=0,
         disabled=True,
-        spacing=4,
+        spacing=3,
         padding=[2, 2],
     )
-    rows = [QUICK_SYMBOLS[:8], QUICK_SYMBOLS[8:16], QUICK_SYMBOLS[16:24]]
-    for row_syms in rows:
-        row = BoxLayout(size_hint_y=None, height="38dp", spacing=3)
-        for sym in row_syms:
-            btn = Button(
-                text=sym,
-                font_name=FONT_FILE,
+
+    tabs_bar = BoxLayout(size_hint_y=None, height="32dp", spacing=3)
+    grid_box = BoxLayout(orientation="vertical", size_hint_y=None, height="118dp", spacing=3)
+
+    # Обозначения вкладок: Буквица (ѦꙀɣѣ), Руны (ᛉᛟᛉ), Символы (ॐ и гексаграмма с точкой 🔯)
+    tabs = [
+        ("ѦꙀɣѣ", FONT_FILE, TAB_BUKVITSA),
+        ("ᛉᛟᛉ", FONT_RUNIC, TAB_RUNIC),
+        ("ॐ  🔯", FONT_SYM2, TAB_SACRED),
+    ]
+    tab_btns = []
+
+    def render_tab(idx):
+        for i, tb in enumerate(tab_btns):
+            tb.background_color = (0.54, 0.20, 0.14, 1) if i == idx else (0.35, 0.26, 0.20, 1)
+        grid_box.clear_widgets()
+        items = tabs[idx][2]
+        cols = 8
+        rows = [items[r:r + cols] for r in range(0, len(items), cols)]
+        row_h = "28dp" if len(rows) > 3 else "37dp"
+        for row_items in rows:
+            row = BoxLayout(size_hint_y=None, height=row_h, spacing=3)
+            for sym, fnt in row_items:
+                btn = Button(
+                    text=sym,
+                    font_name=fnt,
+                    background_normal="",
+                    background_color=(0.94, 0.90, 0.84, 1),
+                    color=(0.17, 0.13, 0.09, 1),
+                    font_size="16sp",
+                )
+                btn.bind(on_press=lambda x, s=sym: target_entry.insert_text(s))
+                row.add_widget(btn)
+            grid_box.add_widget(row)
+
+    for idx, (title, tfont, _) in enumerate(tabs):
+        if idx == 2:
+            tb = Button(
+                text="",
                 background_normal="",
-                background_color=(0.94, 0.90, 0.84, 1),
-                color=(0.17, 0.13, 0.09, 1),
-                font_size="18sp",
+                background_color=(0.35, 0.26, 0.20, 1),
             )
-            btn.bind(on_press=lambda x, s=sym: target_entry.insert_text(s))
-            row.add_widget(btn)
-        drawer.add_widget(row)
+            inner_lbl = BoxLayout(orientation="horizontal", padding=[6, 0], spacing=4)
+            lbl_om = Label(text="ॐ", font_name=FONT_DEVA, font_size="16sp", bold=True)
+            lbl_hex = Label(text="🔯", font_name=FONT_SYM2, font_size="15sp")
+            inner_lbl.add_widget(lbl_om)
+            inner_lbl.add_widget(lbl_hex)
+            tb.add_widget(inner_lbl)
+            tb.bind(size=lambda inst, val, box=inner_lbl: (setattr(box, "size", val), setattr(box, "pos", inst.pos)))
+            tb.bind(pos=lambda inst, val, box=inner_lbl: setattr(box, "pos", val))
+        else:
+            tb = Button(
+                text=title,
+                font_name=tfont,
+                background_normal="",
+                background_color=(0.35, 0.26, 0.20, 1),
+                font_size="15sp",
+                bold=True,
+            )
+        tb.bind(on_press=lambda x, i=idx: render_tab(i))
+        tab_btns.append(tb)
+        tabs_bar.add_widget(tb)
+
+    drawer.add_widget(tabs_bar)
+    drawer.add_widget(grid_box)
+    render_tab(0)
     return drawer
 
 
@@ -104,9 +227,10 @@ def make_card(sender, text, is_ai, notify_fn):
     body_widgets = []
 
     for part in chunks:
+        part_font = pick_font_for_text(part)
         body = SelectableText(
             text=part,
-            font_name=FONT_FILE,
+            font_name=part_font,
             size_hint_y=None,
             background_normal="",
             background_color=(0.98, 0.96, 0.93, 1) if is_ai else (0.93, 0.95, 0.97, 1),
