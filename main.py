@@ -1,3 +1,5 @@
+from kivy.uix.scrollview import ScrollView
+from ui_cards import make_card
 import sys, traceback
 def _skydat_excepthook(exc_type, exc_value, exc_tb):
     msg = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
@@ -43,7 +45,7 @@ DEFAULT_CONFIG = {
 SYSTEM_PROMPT = (
     "Ты — соавтор и технический ассистент проекта «Летопись Пробуждения» • Том VI. "
     "Автор: ДживанМукта Ата Брахмадев (Сергеев Сергей Владимирович). "
-    "Среда: Android / Termux, папка /storage/emulated/0/Documents/work, чистый Pillow. "
+    "Среда: Android / Termux, папка /storage/emulated/0/Documents/work, чистый Python и Pillow (НИКОГДА не используй magick/ImageMagick). Отвечай кратко, давай чистый рабочий код. "
     "Правила: всегда используй букву «Ё», сохраняй санскритские термины, выдавай код цельными блоками."
 )
 
@@ -202,14 +204,19 @@ class SkyDaTAndroid(App):
             self.log("[!] Включите «Доступ ко всем файлам» для SkyDaT в открывшихся настройках Android.")
 
     def log(self, text):
-        self.chat.text += text + "\n\n"
-        self.chat.cursor = (0, len(self.chat.text))
+        is_ai = text.startswith("SkyDaT >")
+        sender = "SkyDaT" if is_ai else ("Брахмадев" if text.startswith("Брахмадев >") else "Система")
+        body = text.split(">", 1)[1].strip() if ">" in text[:15] else text
+        card = make_card(sender, body, is_ai, lambda m: self.log(f"[OK] {m}"))
+        self.feed.add_widget(card)
+        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.1)
 
     def reset_chat(self, instance):
         self.attached_file = None
         self.last_reply = ""
         self.history = [{"role": "system", "content": SYSTEM_PROMPT}]
-        self.chat.text = "[*] Намаскарам, Брахмадев! Память и экран SkyDaT очищены.\n\n"
+        self.feed.clear_widgets()
+        self.log("[*] Память и экран SkyDaT очищены.")
 
     def pick_file(self, instance):
         if not ensure_all_files_permission():
