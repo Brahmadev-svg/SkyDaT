@@ -1,4 +1,19 @@
-import json
+import sys, traceback
+def _skydat_excepthook(exc_type, exc_value, exc_tb):
+    msg = "".join(traceback.format_exception(exc_type, exc_value, exc_tb))
+    for p in (
+        "/storage/emulated/0/Documents/work/crash.log",
+        "/storage/emulated/0/Download/skydat_crash.log",
+    ):
+        try:
+            with open(p, "a", encoding="utf-8") as lf:
+                lf.write(msg + "\n" + "=" * 40 + "\n")
+            break
+        except Exception:
+            pass
+    sys.__excepthook__(exc_type, exc_value, exc_tb)
+sys.excepthook = _skydat_excepthook
+
 import os, re, json, base64, threading
 import requests, certifi
 
@@ -21,7 +36,7 @@ CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
 DEFAULT_CONFIG = {
     "api_url": "https://pollinations.ai",
     "api_key": "",
-    "model": cfg.get("model", "openai"),
+    "model": "openai",
     "temperature": 0.4
 }
 
@@ -32,20 +47,33 @@ SYSTEM_PROMPT = (
     "Правила: всегда используй букву «Ё», сохраняй санскритские термины, выдавай код цельными блоками."
 )
 
-CONFIG_PATH = "/storage/emulated/0/Documents/work/config.json"
-
-def load_api_cfg():
-    cfg = {"api_url": API_URL, "api_key": "", "model": cfg.get("model", "openai")}
-    try:
-        if os.path.exists(CONFIG_PATH):
-            with open(CONFIG_PATH, "r", encoding="utf-8") as cf:
-                data = json.load(cf)
-                cfg.update({k: v for k, v in data.items() if v})
-    except Exception:
-        pass
-    return cfg
-
 Window.softinput_mode = "below_target"
+
+def ensure_all_files_permission():
+    if platform != "android":
+        return True
+    try:
+        from jnius import autoclass
+        BuildVersion = autoclass("android.os.Build$VERSION")
+        if BuildVersion.SDK_INT < 30:
+            from android.permissions import request_permissions, Permission
+            request_permissions([Permission.READ_EXTERNAL_STORAGE, Permission.WRITE_EXTERNAL_STORAGE])
+            return True
+        Environment = autoclass("android.os.Environment")
+        if Environment.isExternalStorageManager():
+            return True
+        PythonActivity = autoclass("org.kivy.android.PythonActivity")
+        Settings = autoclass("android.provider.Settings")
+        Intent = autoclass("android.content.Intent")
+        Uri = autoclass("android.net.Uri")
+        act = PythonActivity.mActivity
+        intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+        intent.setData(Uri.fromParts("package", act.getPackageName(), None))
+        act.startActivity(intent)
+        return False
+    except Exception:
+        return False
+
 
 
 def ensure_storage_access():
@@ -167,6 +195,7 @@ class SkyDaTAndroid(App):
         return root
 
     def on_start(self):
+        ensure_all_files_permission()
         if ensure_storage_access():
             get_config()
         else:
@@ -183,6 +212,9 @@ class SkyDaTAndroid(App):
         self.chat.text = "[*] Намаскарам, Брахмадев! Память и экран SkyDaT очищены.\n\n"
 
     def pick_file(self, instance):
+        if not ensure_all_files_permission():
+            self.log("[!] Включите доступ ко всем файлам и снова нажмите +Файл.")
+            return
         if not ensure_storage_access():
             self.log("[!] Разрешите доступ ко всем файлам и снова нажмите «+Файл».")
             return
@@ -222,6 +254,9 @@ class SkyDaTAndroid(App):
         p.open()
 
     def save_dialog(self, instance):
+        if not ensure_all_files_permission():
+            self.log("[!] Включите доступ ко всем файлам и повторите.")
+            return
         if not self.last_reply:
             self.log("[!] Пока нечего сохранять.")
             return
@@ -293,13 +328,13 @@ class SkyDaTAndroid(App):
                 headers["Authorization"] = f"Bearer {cfg['api_key']}"
 
             payload = {
-                "model": cfg.get("model", "openai"),
+                "model": "openai",
                 "messages": req_messages,
                 "temperature": cfg.get("temperature", 0.4)
             }
 
             r = requests.post(
-                cfg["api_url"],
+                (cfg["api_url"].rstrip("/") + "/v1/chat/completions" if cfg.get("api_url", "").rstrip("/") in ("https://pollinations.ai", "https://pollinations.ai") else cfg["api_url"]),
                 json=payload,
                 headers=headers,
                 timeout=90,
