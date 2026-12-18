@@ -19,9 +19,12 @@ jobs:
           pip install buildozer==1.5.0 cython==0.29.33 virtualenv
       - name: Build APK
         run: |
-          buildozer android debug > build.log 2>&1 || (tail -n 60 build.log && exit 1)
-      - name: Upload APK
+          buildozer android debug > build.log 2>&1 || (grep -iE "error:|exception|failed|traceback|no such file" build.log | tail -n 50 && exit 1)
+      - name: Upload APK or Build Log
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: SkyDaT-APK
-          path: bin/*.apk
+          name: SkyDaT-Output
+          path: |
+            bin/*.apk
+            build.log
