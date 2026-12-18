@@ -198,7 +198,8 @@ class SkyDaTAndroid(App):
             self.history.append({"role": "assistant", "content": reply})
             Clock.schedule_once(lambda dt: self.log(f"SkyDaT >\n{reply}\n" + "—" * 28))
         except Exception as e:
-            Clock.schedule_once(lambda dt: self.log(f"[X] Ошибка связи: {e}"))
+            err_txt = str(e)
+            Clock.schedule_once(lambda dt, m=err_txt: self.log(f"[X] Ошибка связи: {m}"))
 
 if __name__ == "__main__":
     SkyDaTAndroid().run()
