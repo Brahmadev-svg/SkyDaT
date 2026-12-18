@@ -12,10 +12,9 @@ fullscreen = 0
 android.permissions = INTERNET,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,MANAGE_EXTERNAL_STORAGE
 android.api = 33
 android.minapi = 21
-android.accept_sdk_license = True
 android.archs = arm64-v8a
+android.accept_sdk_license = True
 android.allow_backup = True
-p4a.branch = release-2024.01.21
 
 [buildozer]
 log_level = 2
