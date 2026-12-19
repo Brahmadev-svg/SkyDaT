@@ -58,6 +58,10 @@ WORK_DIR = "/storage/emulated/0/Documents/interdat" if platform == "android" els
 CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
 PROVIDERS_LOCAL_PATH = os.path.join(WORK_DIR, "providers.json")
 PROVIDERS_BUNDLED_PATH = os.path.join(APP_DIR, "providers.json")
+BORDER_PATH = os.path.join(APP_DIR, "border.png")
+SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
+CACHE_DIR = os.path.join(WORK_DIR, "cache")
+from offline_brain import search_offline
 
 GITHUB_PROVIDERS_URL = "https://githubusercontent.com" + "Brahmadev-svg/SkyDaT/main/providers.json"
 

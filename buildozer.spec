@@ -3,7 +3,7 @@ title = SkyDaT
 package.name = skydat
 package.domain = org.brahmadev
 source.dir = .
-source.include_exts = py,png,jpg,kv,atlas,ttf,json
+source.include_exts = py,png,jpg,kv,atlas,ttf,json,db
 version = 1.0
 icon.filename = %(source.dir)s/icon.png
 requirements = python3,kivy==2.3.0,requests,certifi,pil,pypdf
