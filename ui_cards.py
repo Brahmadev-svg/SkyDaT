@@ -26,8 +26,7 @@ FONT_DEVA = _pick_sys_font([
     "/system/fonts/NotoSansDevanagari-Regular.ttf",
 ])
 
-# Все глифы проверены по факту отрисовки на Android (0 квадратов):
-# Заменены ꙋ -> Ѹ (Ук, есть в DejaVuSans) и тибетский Ом -> ☸
+# DejaVuSans.ttf уже содержит кириллицу, Буквицу, Руны (вшитые через fontTools), ✡, Ψ, ♥, ☸ и др.
 TAB_BUKVITSA = [
     ("Ѣ", FONT_FILE), ("ѣ", FONT_FILE), ("Ѧ", FONT_FILE), ("Ѫ", FONT_FILE),
     ("Ѿ", FONT_FILE), ("ѿ", FONT_FILE), ("Ѳ", FONT_FILE), ("Ѵ", FONT_FILE),
@@ -44,8 +43,6 @@ TAB_RUNIC = [
     ("ᛇ", FONT_RUNIC), ("ᛈ", FONT_RUNIC), ("ᛉ", FONT_RUNIC), ("ᛊ", FONT_RUNIC),
     ("ᛏ", FONT_RUNIC), ("ᛒ", FONT_RUNIC), ("ᛖ", FONT_RUNIC), ("ᛗ", FONT_RUNIC),
     ("ᛚ", FONT_RUNIC), ("ᛜ", FONT_RUNIC), ("ᛞ", FONT_RUNIC), ("ᛟ", FONT_RUNIC),
-    ("᛬", FONT_RUNIC), ("᛫", FONT_RUNIC), ("✡", FONT_FILE), ("Ψ", FONT_FILE),
-    ("♥", FONT_FILE), ("✦", FONT_FILE), ("☸", FONT_FILE), ("∞", FONT_FILE),
 ]
 
 TAB_SACRED = [
@@ -54,7 +51,7 @@ TAB_SACRED = [
     ("☽", FONT_FILE), ("★", FONT_FILE), ("✦", FONT_FILE), ("❖", FONT_FILE),
     ("❀", FONT_FILE), ("✿", FONT_FILE), ("⚡", FONT_FILE), ("∞", FONT_FILE),
     ("⚜", FONT_FILE), ("⚔", FONT_FILE), ("♫", FONT_FILE), ("✓", FONT_FILE),
-    ("☮", FONT_FILE), ("✺", FONT_FILE), ("✥", FONT_FILE), ("␣", FONT_FILE),
+    ("☮", FONT_FILE), ("✺", FONT_FILE), ("✥", FONT_FILE), ("✦", FONT_FILE),
 ]
 
 EMOJI_FALLBACK = {
@@ -80,15 +77,13 @@ def clean_text(t):
 
 
 def pick_font_for_entry(text):
-    """Переключает шрифт поля ввода по последнему введённому символу, чтобы при наборе не было квадратов."""
+    """Переключает шрифт поля ввода: для всего, кроме чистого деванагари (ॐ), держим единый DejaVuSans.ttf (в который вшиты руны)."""
     if not text:
         return FONT_FILE
     for ch in reversed(text):
-        if ch.isspace():
+        if ch in (" ", "\n", "\t", "᛬", "᛫"):
             continue
         cp = ord(ch)
-        if 0x16A0 <= cp <= 0x16FF:
-            return FONT_RUNIC
         if 0x0900 <= cp <= 0x097F:
             return FONT_DEVA
         return FONT_FILE
@@ -96,7 +91,7 @@ def pick_font_for_entry(text):
 
 
 def split_mixed_segments(text):
-    """Разбивает смешанный абзац на сегменты по шрифту, чтобы кириллица, руны и ॐ рисовались без квадратов."""
+    """Разбивает текст на сегменты: деванагари (ॐ) отдельно, всё остальное (кириллица, Буквица, Руны, символы) — в DejaVuSans.ttf."""
     if not text:
         return [("", FONT_FILE)]
     segments = []
@@ -105,9 +100,7 @@ def split_mixed_segments(text):
 
     for ch in text:
         cp = ord(ch)
-        if 0x16A0 <= cp <= 0x16FF:
-            f = FONT_RUNIC
-        elif 0x0900 <= cp <= 0x097F:
+        if 0x0900 <= cp <= 0x097F:
             f = FONT_DEVA
         elif ch.isspace() or ch in ".,!?;:-—()«»\"'/•·*":
             f = curr_font or FONT_FILE
@@ -156,8 +149,8 @@ def build_symbol_drawer(target_entry):
         padding=[2, 2],
     )
 
-    tabs_bar = BoxLayout(size_hint_y=None, height="34dp", spacing=3)
-    grid_box = BoxLayout(orientation="vertical", size_hint_y=None, height="118dp", spacing=3)
+    tabs_bar = BoxLayout(size_hint_y=None, height="32dp", spacing=3)
+    grid_box = BoxLayout(orientation="vertical", size_hint_y=None, height="134dp", spacing=3)
 
     tabs = [
         ("ѦЅɣѣ", FONT_FILE, TAB_BUKVITSA),
@@ -179,11 +172,9 @@ def build_symbol_drawer(target_entry):
         items = tabs[idx][2]
         cols = 8
         rows = [items[r:r + cols] for r in range(0, len(items), cols)]
-        row_h = "28dp" if len(rows) > 3 else "37dp"
         for row_items in rows:
-            row = BoxLayout(size_hint_y=None, height=row_h, spacing=3)
+            row = BoxLayout(size_hint_y=None, height="31dp", spacing=3)
             for sym, fnt in row_items:
-                ins_val = " " if sym == "␣" else sym
                 btn = Button(
                     text=sym,
                     font_name=fnt,
@@ -192,9 +183,73 @@ def build_symbol_drawer(target_entry):
                     color=(0.17, 0.13, 0.09, 1),
                     font_size="16sp",
                 )
-                btn.bind(on_press=lambda x, s=ins_val: target_entry.insert_text(s))
+                btn.bind(on_press=lambda x, s=sym: target_entry.insert_text(s))
                 row.add_widget(btn)
             grid_box.add_widget(row)
+
+        bottom_row = BoxLayout(size_hint_y=None, height="32dp", spacing=3)
+        left_keys = [
+            ("᛬", FONT_RUNIC, "᛬"),
+            ("᛫", FONT_RUNIC, "᛫"),
+            ("✡", FONT_FILE, "✡"),
+        ]
+        for label, fnt, val in left_keys:
+            b = Button(
+                text=label,
+                font_name=fnt,
+                size_hint_x=1,
+                background_normal="",
+                background_color=(0.94, 0.90, 0.84, 1),
+                color=(0.17, 0.13, 0.09, 1),
+                font_size="16sp",
+            )
+            b.bind(on_press=lambda x, s=val: target_entry.insert_text(s))
+            bottom_row.add_widget(b)
+
+        btn_space = Button(
+            text="␣",
+            font_name=FONT_FILE,
+            size_hint_x=2,
+            background_normal="",
+            background_color=(0.88, 0.83, 0.75, 1),
+            color=(0.17, 0.13, 0.09, 1),
+            font_size="17sp",
+            bold=True,
+        )
+        btn_space.bind(on_press=lambda x: target_entry.insert_text(" "))
+        bottom_row.add_widget(btn_space)
+
+        right_keys = [
+            ("Ψ", FONT_FILE, "Ψ"),
+            ("♥", FONT_FILE, "♥"),
+        ]
+        for label, fnt, val in right_keys:
+            b = Button(
+                text=label,
+                font_name=fnt,
+                size_hint_x=1,
+                background_normal="",
+                background_color=(0.94, 0.90, 0.84, 1),
+                color=(0.17, 0.13, 0.09, 1),
+                font_size="16sp",
+            )
+            b.bind(on_press=lambda x, s=val: target_entry.insert_text(s))
+            bottom_row.add_widget(b)
+
+        btn_del = Button(
+            text="⌫",
+            font_name=FONT_FILE,
+            size_hint_x=1,
+            background_normal="",
+            background_color=(0.65, 0.18, 0.15, 1),
+            color=(1, 1, 1, 1),
+            font_size="17sp",
+            bold=True,
+        )
+        btn_del.bind(on_press=do_backspace)
+        bottom_row.add_widget(btn_del)
+
+        grid_box.add_widget(bottom_row)
 
     for idx, (title, tfont, _) in enumerate(tabs):
         if idx == 2:
@@ -223,20 +278,6 @@ def build_symbol_drawer(target_entry):
         tb.bind(on_press=lambda x, i=idx: render_tab(i))
         tab_btns.append(tb)
         tabs_bar.add_widget(tb)
-
-    # Кнопка удаления (Backspace) справа на панели вкладок
-    btn_del = Button(
-        text="⌫",
-        font_name=FONT_FILE,
-        size_hint_x=None,
-        width="54dp",
-        background_normal="",
-        background_color=(0.65, 0.18, 0.15, 1),
-        font_size="18sp",
-        bold=True,
-    )
-    btn_del.bind(on_press=do_backspace)
-    tabs_bar.add_widget(btn_del)
 
     drawer.add_widget(tabs_bar)
     drawer.add_widget(grid_box)

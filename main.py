@@ -360,18 +360,103 @@ class SkyDaTAndroid(App):
         self.feed.clear_widgets()
         self.log("[*] Память и лента SkyDaT очищены ✦")
 
-    def pick_file(self, instance=None):
-        if not ensure_all_files_permission():
-            self.log("[!] Включите доступ ко всем файлам и снова нажмите +Файл.")
-            return
+    def _open_android_saf_picker(self):
+        """Открывает системный проводник Android (SAF), дающий доступ ко всей памяти телефона, SD-карте и облакам."""
+        from jnius import autoclass
+        from android import activity
 
+        PythonActivity = autoclass("org.kivy.android.PythonActivity")
+        Intent = autoclass("android.content.Intent")
+        OpenableColumns = autoclass("android.provider.OpenableColumns")
+
+        REQ_CODE = 7535
+
+        def on_activity_result(request_code, result_code, intent):
+            if request_code != REQ_CODE:
+                return
+            activity.unbind(on_activity_result=on_activity_result)
+            if result_code != -1 or intent is None:
+                return
+            uri = intent.getData()
+            if uri is None:
+                return
+            try:
+                act = PythonActivity.mActivity
+                cr = act.getContentResolver()
+                fname = "attached_file"
+                cursor = cr.query(uri, None, None, None, None)
+                if cursor is not None:
+                    try:
+                        if cursor.moveToFirst():
+                            idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                            if idx >= 0:
+                                fname = cursor.getString(idx) or fname
+                    finally:
+                        cursor.close()
+
+                cache_dir = os.path.join(WORK_DIR, "_attached_cache")
+                os.makedirs(cache_dir, exist_ok=True)
+                dest_path = os.path.join(cache_dir, fname)
+
+                inp = cr.openInputStream(uri)
+                buf = bytearray(65536)
+                with open(dest_path, "wb") as out_f:
+                    while True:
+                        n = inp.read(buf)
+                        if n == -1:
+                            break
+                        out_f.write(bytes(buf[:n]))
+                inp.close()
+
+                Clock.schedule_once(lambda dt, p=dest_path: self.set_attached_file(p))
+            except Exception as e:
+                err_s = str(e)
+                Clock.schedule_once(lambda dt, m=err_s: self.log(f"[X] Ошибка чтения файла: {m}"))
+
+        activity.bind(on_activity_result=on_activity_result)
+        intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        intent.addCategory(Intent.CATEGORY_OPENABLE)
+        intent.setType("*/*")
+        PythonActivity.mActivity.startActivityForResult(intent, REQ_CODE)
+
+    def _open_builtin_chooser(self):
+        """Резервный встроенный проводник с быстрыми кнопками навигации по всей памяти."""
         start_path = WORK_DIR if os.path.exists(WORK_DIR) else "/storage/emulated/0"
-        chooser = FileChooserListView(path=start_path)
+        chooser = FileChooserListView(path=start_path, rootpath="/storage", show_hidden=False)
+
+        nav_bar = BoxLayout(size_hint_y=None, height="38dp", spacing=4)
+        for label, target in [
+            ("Вверх", ".."),
+            ("Корень", "/storage/emulated/0"),
+            ("interdat", WORK_DIR),
+            ("Загрузки", "/storage/emulated/0/Download"),
+            ("Картинки", "/storage/emulated/0/Pictures"),
+        ]:
+            nb = Button(
+                text=label,
+                font_name=FONT_FILE,
+                background_normal="",
+                background_color=(0.28, 0.24, 0.20, 1),
+                font_size="12sp",
+                bold=True,
+            )
+
+            def go(inst, t=target):
+                if t == "..":
+                    parent = os.path.dirname(chooser.path.rstrip("/"))
+                    if parent and os.path.exists(parent):
+                        chooser.path = parent
+                elif os.path.exists(t):
+                    chooser.path = t
+
+            nb.bind(on_press=go)
+            nav_bar.add_widget(nb)
+
         status_lbl = Label(
             text="Жми на файл в списке:",
             font_name=FONT_FILE,
             size_hint_y=None,
-            height="28dp",
+            height="26dp",
             font_size="13sp",
             color=(0.95, 0.88, 0.75, 1),
         )
@@ -384,6 +469,7 @@ class SkyDaTAndroid(App):
         )
 
         box = BoxLayout(orientation="vertical", spacing=6, padding=6)
+        box.add_widget(nav_bar)
         box.add_widget(status_lbl)
         box.add_widget(chooser)
 
@@ -416,6 +502,16 @@ class SkyDaTAndroid(App):
         btn_cancel.bind(on_press=popup.dismiss)
         popup.open()
 
+    def pick_file(self, instance=None):
+        ensure_all_files_permission()
+        if platform == "android":
+            try:
+                self._open_android_saf_picker()
+                return
+            except Exception:
+                pass
+        self._open_builtin_chooser()
+
     def show_about(self, instance=None):
         box = BoxLayout(orientation="vertical", padding=14, spacing=10)
         txt = (
@@ -425,7 +521,7 @@ class SkyDaTAndroid(App):
             "Создал для людей этот живой чат с ИИ в обход всех ограничений: "
             "без подписок, без рекламы и без лишней суеты, грузящей смартфоны.\n\n"
             "Автор проекта: ДживанМукта АС Брахмадев (Сергеев С.В.)\n"
-            "Волга — Арктика — Звезда • 7535-е лето...\n\n"
+            "Волга — Арктика — Звезда • лета 7535-ое...\n\n"
             "✦ ☾ ☸ Ψ ♥ Ψ ☸ ☽ ✦"
         )
         lbl = Label(text=txt, font_name=FONT_FILE, halign="center", valign="middle", font_size="14sp")
