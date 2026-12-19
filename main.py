@@ -1,4 +1,4 @@
-import os, json, threading, traceback, base64, shutil, time
+import os, json, threading, base64, time
 from datetime import datetime
 from kivy.config import Config
 Config.set("kivy", "keyboard_mode", "system")
@@ -23,12 +23,13 @@ import requests
 import certifi
 
 from ui_cards import (
-    FONT_MAIN,
+    FONT_FILE,
     FONT_RUNIC,
     FONT_DEVA,
     make_card,
-    GlyphDrawer,
-    strip_colored_emoji,
+    build_symbol_drawer,
+    pick_font_for_entry,
+    clean_text,
 )
 
 Window.softinput_mode = "below_target"
@@ -96,24 +97,6 @@ def save_config(cfg):
         return False
 
 
-def extract_python_blocks(text):
-    blocks = []
-    in_code = False
-    cur = []
-    for line in text.splitlines():
-        s = line.strip()
-        if s.startswith("```"):
-            if in_code:
-                blocks.append("\n".join(cur))
-                cur = []
-                in_code = False
-            else:
-                in_code = True
-        elif in_code:
-            cur.append(line)
-    return "\n\n".join(blocks).strip()
-
-
 class BorderFrame(BoxLayout):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -139,7 +122,6 @@ class BorderFrame(BoxLayout):
                 return
             w, h = tex.size
             band = max(12, int(min(w, h) * 0.048))
-            self.band_ratio = band / float(min(w, h))
             self.top_rect.texture = tex.get_region(0, h - band, w, band)
             self.bot_rect.texture = tex.get_region(0, 0, w, band)
             self.left_rect.texture = tex.get_region(0, band, band, h - 2 * band)
@@ -202,7 +184,7 @@ class StarSendButton(FloatLayout):
             self.img = Image(source=SEND_BTN_PATH, fit_mode="contain", pos_hint={"center_x": 0.5, "center_y": 0.5})
             self.add_widget(self.img)
         else:
-            self.lbl = Label(text="✦", font_name=FONT_MAIN, font_size=dp(26), color=BG_HEADER, pos_hint={"center_x": 0.5, "center_y": 0.5})
+            self.lbl = Label(text="✦", font_name=FONT_FILE, font_size=dp(26), color=BG_HEADER, pos_hint={"center_x": 0.5, "center_y": 0.5})
             self.add_widget(self.lbl)
 
     def on_touch_down(self, touch):
@@ -222,7 +204,6 @@ class SkyDaTApp(App):
         self.history = [{"role": "system", "content": self.cfg["system_prompt"]}]
         self.attached_file = None
         self.drawer_open = False
-        self.last_ai_text = ""
 
         root = BorderFrame(orientation="vertical", padding=[dp(18), dp(18), dp(18), dp(18)], spacing=dp(6))
 
@@ -233,19 +214,19 @@ class SkyDaTApp(App):
             self.hdr_bg = RoundedRectangle(pos=hdr.pos, size=hdr.size, radius=[dp(10)])
         hdr.bind(pos=lambda w, v: setattr(self.hdr_bg, "pos", v), size=lambda w, v: setattr(self.hdr_bg, "size", v))
 
-        btn_reset = InstantButton(text="СБРОС", font_name=FONT_MAIN, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1), size_hint_x=0.19)
+        btn_reset = InstantButton(text="СБРОС", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1), size_hint_x=0.19)
         btn_reset.bind(on_release=lambda *a: self.reset_chat())
 
-        btn_file = InstantButton(text="+Файл", font_name=FONT_MAIN, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.76, 0.48, 0.16, 1), size_hint_x=0.19)
+        btn_file = InstantButton(text="+Файл", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.76, 0.48, 0.16, 1), size_hint_x=0.19)
         btn_file.bind(on_release=lambda *a: self.pick_file())
 
-        btn_paste = InstantButton(text="Вставить", font_name=FONT_MAIN, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.45, 0.25, 0.18, 1), size_hint_x=0.22)
+        btn_paste = InstantButton(text="Вставить", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.45, 0.25, 0.18, 1), size_hint_x=0.22)
         btn_paste.bind(on_release=lambda *a: self.paste_clip())
 
-        btn_key = InstantButton(text="Ключ", font_name=FONT_MAIN, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.20, 0.42, 0.55, 1), size_hint_x=0.19)
+        btn_key = InstantButton(text="Ключ", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.20, 0.42, 0.55, 1), size_hint_x=0.19)
         btn_key.bind(on_release=lambda *a: self.show_key_dialog())
 
-        btn_about = InstantButton(text="Автор", font_name=FONT_MAIN, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.36, 0.18, 0.44, 1), size_hint_x=0.21)
+        btn_about = InstantButton(text="Автор", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.36, 0.18, 0.44, 1), size_hint_x=0.21)
         btn_about.bind(on_release=lambda *a: self.show_about())
 
         for b in (btn_reset, btn_file, btn_paste, btn_key, btn_about):
@@ -265,9 +246,9 @@ class SkyDaTApp(App):
             Color(0.88, 0.82, 0.68, 1)
             self.fb_bg = RoundedRectangle(pos=self.file_bar.pos, size=self.file_bar.size, radius=[dp(6)])
         self.file_bar.bind(pos=lambda w, v: setattr(self.fb_bg, "pos", v), size=lambda w, v: setattr(self.fb_bg, "size", v))
-        self.file_lbl = Label(text="", font_name=FONT_MAIN, font_size=dp(12), color=INK_DARK, halign="left", valign="middle")
+        self.file_lbl = Label(text="", font_name=FONT_FILE, font_size=dp(12), color=INK_DARK, halign="left", valign="middle")
         self.file_lbl.bind(size=lambda w, v: setattr(w, "text_size", v))
-        btn_unfile = InstantButton(text="✕", font_name=FONT_MAIN, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.68, 0.20, 0.18, 1), size_hint=(None, None), size=(dp(28), dp(26)))
+        btn_unfile = InstantButton(text="✕", font_name=FONT_FILE, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.68, 0.20, 0.18, 1), size_hint=(None, None), size=(dp(28), dp(26)))
         btn_unfile.bind(on_release=lambda *a: self.clear_attachment())
         self.file_bar.add_widget(self.file_lbl)
         self.file_bar.add_widget(btn_unfile)
@@ -283,7 +264,7 @@ class SkyDaTApp(App):
 
         self.entry = TextInput(
             hint_text="Напиши мысль или задачу...",
-            font_name=FONT_MAIN,
+            font_name=FONT_FILE,
             font_size=dp(15.5),
             foreground_color=INK_DARK,
             background_color=(0, 0, 0, 0),
@@ -293,7 +274,7 @@ class SkyDaTApp(App):
         )
         self.entry.bind(text=self._on_entry_text)
 
-        btn_glyph = InstantButton(text="Ѣ☀", font_name=FONT_MAIN, font_size=dp(15), bold=True, color=INK_LIGHT, bg_color=(0.55, 0.34, 0.16, 1), size_hint=(None, None), size=(dp(44), dp(52)))
+        btn_glyph = InstantButton(text="Ѣ☀", font_name=FONT_FILE, font_size=dp(15), bold=True, color=INK_LIGHT, bg_color=(0.55, 0.34, 0.16, 1), size_hint=(None, None), size=(dp(44), dp(52)))
         btn_glyph.bind(on_release=lambda *a: self.toggle_drawer())
 
         self.btn_send = StarSendButton(on_press_cb=self.send_message, size_hint=(None, None), size=(dp(56), dp(56)))
@@ -303,21 +284,20 @@ class SkyDaTApp(App):
         inp_bar.add_widget(self.btn_send)
         root.add_widget(inp_bar)
 
-        # ВЫДВИЖНАЯ ПАНЕЛЬ СИМВОЛОВ (3 вкладки)
-        self.drawer = GlyphDrawer(self.insert_glyph, self.backspace_entry, size_hint_y=None, height=dp(188))
+        # ВЫДВИЖНАЯ ПАНЕЛЬ СИМВОЛОВ (3 вкладки из ui_cards.py)
+        self.drawer = build_symbol_drawer(self.entry)
         self.root_box = root
 
         key_hint = ""
         if not self.cfg.get("api_key", "").strip():
-            key_hint = "\n[i]Работает через открытый резервный шлюз (свой API-ключ Pollinations можно указать кнопкой «Ключ»).[/i]"
+            key_hint = "\nРаботает через открытый резервный шлюз (свой API-ключ Pollinations можно указать кнопкой «Ключ»)."
 
         self.add_msg(
             "Система",
             "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
-            "• Нажми [b]Ѣ☀[/b] для вставки Буквицы, Рун и Санскритского Ом.\n"
-            "• Выдели пальцем любой фрагмент ответа и нажми [b]Копировать[/b]." + key_hint,
-            is_user=False,
-            is_sys=True,
+            "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом.\n"
+            "• Выдели пальцем любой фрагмент ответа и нажми Копировать." + key_hint,
+            is_ai=False,
         )
         return root
 
@@ -327,46 +307,29 @@ class SkyDaTApp(App):
         self.ib_line.rounded_rectangle = (w.x, w.y, w.width, w.height, dp(12))
 
     def _on_entry_text(self, inst, val):
-        if not val:
-            inst.font_name = FONT_MAIN
-            return
-        last = val[-1]
-        cp = ord(last)
-        if 0x0900 <= cp <= 0x097F:
-            inst.font_name = FONT_DEVA
-        elif last in (" ", "\n", "᛬", "᛫"):
-            pass
-        else:
-            inst.font_name = FONT_MAIN
+        inst.font_name = pick_font_for_entry(val)
 
     def toggle_drawer(self):
         if self.drawer_open:
+            self.drawer.height = 0
+            self.drawer.opacity = 0
+            self.drawer.disabled = True
             if self.drawer.parent:
                 self.root_box.remove_widget(self.drawer)
             self.drawer_open = False
         else:
+            self.drawer.height = dp(172)
+            self.drawer.opacity = 1
+            self.drawer.disabled = False
             if not self.drawer.parent:
                 self.root_box.add_widget(self.drawer)
             self.drawer_open = True
-
-    def insert_glyph(self, ch):
-        self.entry.insert_text(ch)
-
-    def backspace_entry(self):
-        if self.entry.selection_text:
-            self.entry.delete_selection()
-        elif self.entry.text:
-            idx = self.entry.cursor_index()
-            if idx > 0:
-                t = self.entry.text
-                self.entry.text = t[: idx - 1] + t[idx:]
-                self.entry.cursor = self.entry.get_cursor_from_index(idx - 1)
 
     def paste_clip(self):
         try:
             txt = Clipboard.paste()
             if txt:
-                self.entry.insert_text(strip_colored_emoji(txt))
+                self.entry.insert_text(clean_text(txt))
         except Exception:
             pass
 
@@ -374,7 +337,7 @@ class SkyDaTApp(App):
         self.chat_box.clear_widgets()
         self.history = [{"role": "system", "content": self.cfg["system_prompt"]}]
         self.clear_attachment()
-        self.add_msg("Система", "Поток обновлён. Чистый лист готов к творению ✦", is_user=False, is_sys=True)
+        self.add_msg("Система", "Поток обновлён. Чистый лист готов к творению ✦", is_ai=False)
 
     def clear_attachment(self):
         self.attached_file = None
@@ -448,7 +411,7 @@ class SkyDaTApp(App):
             inp.close()
             self.set_attachment(dst)
         except Exception as e:
-            self.add_msg("Система", f"Не удалось прочитать файл: {e}", is_user=False, is_sys=True)
+            self.add_msg("Система", f"Не удалось прочитать файл: {e}", is_ai=False)
 
     def _open_fallback_picker(self):
         start_dir = "/storage/emulated/0" if os.path.exists("/storage/emulated/0") else os.path.expanduser("~")
@@ -463,7 +426,7 @@ class SkyDaTApp(App):
             ("Загрузки", os.path.join(start_dir, "Download")),
             ("Картинки", os.path.join(start_dir, "Pictures")),
         ]:
-            b = InstantButton(text=label, font_name=FONT_MAIN, font_size=dp(11), color=INK_LIGHT, bg_color=BG_HEADER)
+            b = InstantButton(text=label, font_name=FONT_FILE, font_size=dp(11), color=INK_LIGHT, bg_color=BG_HEADER)
             def _go(t=target):
                 if t == "..":
                     fc.path = os.path.dirname(fc.path)
@@ -472,13 +435,13 @@ class SkyDaTApp(App):
             b.bind(on_release=lambda *a, fn=_go: fn())
             nav.add_widget(b)
 
-        status_lbl = Label(text="Выбери файл в списке ниже", font_name=FONT_MAIN, font_size=dp(12), color=INK_LIGHT, size_hint_y=None, height=dp(26))
+        status_lbl = Label(text="Выбери файл в списке ниже", font_name=FONT_FILE, font_size=dp(12), color=INK_LIGHT, size_hint_y=None, height=dp(26))
         fc.bind(selection=lambda inst, sel: setattr(status_lbl, "text", os.path.basename(sel[0]) if sel else "Файл не выбран"))
 
         btns = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(8))
         pop = Popup(title="Выбор файла из памяти", content=box, size_hint=(0.94, 0.85))
-        b_ok = InstantButton(text="Прикрепить", font_name=FONT_MAIN, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
-        b_cancel = InstantButton(text="Отмена", font_name=FONT_MAIN, font_size=dp(13), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
+        b_ok = InstantButton(text="Прикрепить", font_name=FONT_FILE, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
+        b_cancel = InstantButton(text="Отмена", font_name=FONT_FILE, font_size=dp(13), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
 
         def _attach(*a):
             if fc.selection:
@@ -496,72 +459,24 @@ class SkyDaTApp(App):
         box.add_widget(btns)
         pop.open()
 
-    def add_msg(self, sender, text, is_user=False, is_sys=False):
-        if not is_user and not is_sys:
-            self.last_ai_text = text
+    def notify(self, msg):
+        self.add_msg("Система", msg, is_ai=False)
+
+    def add_msg(self, sender, text, is_ai=False):
         card = make_card(
             sender=sender,
             text=text,
-            is_user=is_user,
-            is_sys=is_sys,
-            on_copy=self.copy_text,
-            on_save=self.save_dialog,
+            is_ai=is_ai,
+            notify_fn=self.notify,
         )
         self.chat_box.add_widget(card)
         Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.08)
-
-    def copy_text(self, txt):
-        try:
-            Clipboard.copy(txt)
-        except Exception:
-            pass
-
-    def save_dialog(self, txt):
-        os.makedirs(WORK_DIR, exist_ok=True)
-        ts = datetime.now().strftime("%Y%m%d_%H%M%S")
-        box = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
-        inp = TextInput(text=f"skydat_{ts}.txt", font_name=FONT_MAIN, font_size=dp(14), size_hint_y=None, height=dp(40), multiline=False)
-        info = Label(text=f"Папка: {WORK_DIR}", font_name=FONT_MAIN, font_size=dp(12), color=INK_LIGHT, size_hint_y=None, height=dp(24))
-        row = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(6))
-        pop = Popup(title="Сохранить в interdat", content=box, size_hint=(0.9, 0.42))
-
-        b_txt = InstantButton(text="Весь текст", font_name=FONT_MAIN, font_size=dp(12), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
-        b_py = InstantButton(text="Только КОД", font_name=FONT_MAIN, font_size=dp(12), bold=True, color=INK_LIGHT, bg_color=(0.22, 0.44, 0.62, 1))
-        b_cl = InstantButton(text="Отмена", font_name=FONT_MAIN, font_size=dp(12), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
-
-        def _do_save(only_code=False):
-            fname = inp.text.strip() or f"skydat_{ts}.txt"
-            content = extract_python_blocks(txt) if only_code else txt
-            if only_code and not content:
-                content = txt
-            if only_code and fname.endswith(".txt"):
-                fname = fname[:-4] + ".py"
-            out_p = os.path.join(WORK_DIR, fname)
-            try:
-                with open(out_p, "w", encoding="utf-8") as f:
-                    f.write(content)
-                self.add_msg("Система", f"Сохранено: {out_p}", is_user=False, is_sys=True)
-            except Exception as e:
-                self.add_msg("Система", f"Ошибка сохранения: {e}", is_user=False, is_sys=True)
-            pop.dismiss()
-
-        b_txt.bind(on_release=lambda *a: _do_save(False))
-        b_py.bind(on_release=lambda *a: _do_save(True))
-        b_cl.bind(on_release=lambda *a: pop.dismiss())
-        row.add_widget(b_txt)
-        row.add_widget(b_py)
-        row.add_widget(b_cl)
-
-        box.add_widget(info)
-        box.add_widget(inp)
-        box.add_widget(row)
-        pop.open()
 
     def show_key_dialog(self):
         box = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
         lbl = Label(
             text="Укажи свой API-ключ Pollinations (sk_...) или оставь пустым для работы через открытый резервный шлюз:",
-            font_name=FONT_MAIN,
+            font_name=FONT_FILE,
             font_size=dp(12.5),
             color=INK_LIGHT,
             size_hint_y=None,
@@ -571,7 +486,7 @@ class SkyDaTApp(App):
         key_inp = TextInput(
             text=self.cfg.get("api_key", ""),
             hint_text="sk_...",
-            font_name=FONT_MAIN,
+            font_name=FONT_FILE,
             font_size=dp(14),
             size_hint_y=None,
             height=dp(42),
@@ -580,8 +495,8 @@ class SkyDaTApp(App):
         row = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(8))
         pop = Popup(title="Настройка ключа Pollinations", content=box, size_hint=(0.92, 0.44))
 
-        b_save = InstantButton(text="Сохранить", font_name=FONT_MAIN, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
-        b_cancel = InstantButton(text="Закрыть", font_name=FONT_MAIN, font_size=dp(13), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
+        b_save = InstantButton(text="Сохранить", font_name=FONT_FILE, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
+        b_cancel = InstantButton(text="Закрыть", font_name=FONT_FILE, font_size=dp(13), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
 
         def _save_k(*a):
             self.cfg["api_key"] = key_inp.text.strip()
@@ -589,8 +504,7 @@ class SkyDaTApp(App):
             self.add_msg(
                 "Система",
                 "Ключ сохранён в config.json ✦" if self.cfg["api_key"] else "Ключ очищен — активен открытый резервный шлюз.",
-                is_user=False,
-                is_sys=True,
+                is_ai=False,
             )
             pop.dismiss()
 
@@ -616,9 +530,9 @@ class SkyDaTApp(App):
             "✦  ☾  ☸  Ψ  ♥  Ψ  ☸  ☽  ✦"
         )
         box = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(12))
-        lbl = Label(text=about_text, font_name=FONT_MAIN, font_size=dp(14), color=INK_LIGHT, halign="center", valign="middle")
+        lbl = Label(text=about_text, font_name=FONT_FILE, font_size=dp(14), color=INK_LIGHT, halign="center", valign="middle")
         lbl.bind(size=lambda w, v: setattr(w, "text_size", v))
-        btn = InstantButton(text="Во Благо ✦", font_name=FONT_MAIN, font_size=dp(14), bold=True, color=INK_LIGHT, bg_color=BG_HEADER, size_hint_y=None, height=dp(42))
+        btn = InstantButton(text="Во Благо ✦", font_name=FONT_FILE, font_size=dp(14), bold=True, color=INK_LIGHT, bg_color=BG_HEADER, size_hint_y=None, height=dp(42))
         pop = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.9, 0.62))
         btn.bind(on_release=lambda *a: pop.dismiss())
         box.add_widget(lbl)
@@ -658,7 +572,7 @@ class SkyDaTApp(App):
                     display_msg = (display_msg + f"\n[Ошибка файла: {e}]").strip()
             self.clear_attachment()
 
-        self.add_msg("Ты", display_msg, is_user=True)
+        self.add_msg("Ты", display_msg, is_ai=False)
         self.history.append({"role": "user", "content": user_content if len(user_content) > 1 else (raw or display_msg)})
         self.btn_send.disabled = True
         threading.Thread(target=self._worker, daemon=True).start()
@@ -710,12 +624,12 @@ class SkyDaTApp(App):
             r.raise_for_status()
             data = r.json()
             reply = data["choices"][0]["message"]["content"]
-            reply_clean = strip_colored_emoji(reply)
+            reply_clean = clean_text(reply)
             self.history.append({"role": "assistant", "content": reply_clean})
-            Clock.schedule_once(lambda dt: self.add_msg("АС", reply_clean, is_user=False))
+            Clock.schedule_once(lambda dt: self.add_msg("АС", reply_clean, is_ai=True))
         except Exception as e:
             err_msg = f"[X] Ошибка связи: {e}"
-            Clock.schedule_once(lambda dt: self.add_msg("Система", err_msg, is_user=False, is_sys=True))
+            Clock.schedule_once(lambda dt: self.add_msg("Система", err_msg, is_ai=False))
         finally:
             Clock.schedule_once(lambda dt: setattr(self.btn_send, "disabled", False))
 
