@@ -793,6 +793,7 @@ class SkyDaTApp(App):
             "Волга — Арктика — Звезда • лета 7535-ое...\n\n"
             "✦  ☾  ☸  Ψ  ♥  Ψ  ☸  ☽  ✦"
         )
+        about_text += "\n\nПоддержка автора (Озон Банк):\n2204 3213 3862 7243"
         box = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(12))
         lbl = Label(text=about_text, font_name=FONT_FILE, font_size=dp(14), color=INK_LIGHT, halign="center", valign="middle")
         lbl.bind(size=lambda w, v: setattr(w, "text_size", v))
