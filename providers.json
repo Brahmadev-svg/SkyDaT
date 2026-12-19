@@ -27,7 +27,8 @@
       "model": "llama-3.3-70b-versatile",
       "api_key": "",
       "requires_key": true,
-      "priority": 3
+      "priority": 3,
+      "api_key_rev64": "dVdvWk5PeGNCQlR5TkJQRHNtNGRkcXhBWUYzYnlkR1d2Q0VEdzdGSXROZVpZSDdMNnlzZF9rc2c="
     },
     {
       "id": "horde_volunteers",

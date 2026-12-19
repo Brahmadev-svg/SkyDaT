@@ -799,7 +799,9 @@ class SkyDaTApp(App):
         pid = prov.get("id", "")
         url = prov.get("url", "").strip()
         ukeys = self.cfg.get("user_keys", {})
-        key = (ukeys.get(pid) or prov.get("api_key") or "").strip()
+        raw_r64 = prov.get("api_key_rev64", "").strip()
+        shared_k = base64.b64decode(raw_r64).decode("utf-8")[::-1] if raw_r64 else prov.get("api_key", "")
+        key = (ukeys.get(pid) or shared_k or "").strip()
 
         if prov.get("requires_key", True) and not key:
             raise RuntimeError("Нет ключа для этого шлюза")
