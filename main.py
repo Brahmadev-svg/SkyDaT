@@ -48,75 +48,10 @@ CACHE_DIR = os.path.join(APP_DIR, "picked_cache")
 BORDER_PATH = os.path.join(APP_DIR, "border.png")
 SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
 
-# Список открытых шлюзов, работающих БЕЗ ключей и регистрации по всему миру
-FREE_GATEWAYS = [
-    {
-        "name": "Pollinations-Free",
-        "url": "https://text.pollinations.ai/openai",
-        "key": "dummy",
-        "model": "openai",
-        "vision": True,
-        "timeout": 45,
-    },
-    {
-        "name": "Kilo-Auto",
-        "url": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
-        "key": "",
-        "model": "kilo-auto/free",
-        "vision": False,
-        "timeout": 45,
-    },
-    {
-        "name": "LLM7-Fast",
-        "url": "https://api.llm7.io/v1/chat/completions",
-        "key": "unused",
-        "model": "fast",
-        "vision": False,
-        "timeout": 45,
-    },
-    {
-        "name": "LLM7-Default",
-        "url": "https://api.llm7.io/v1/chat/completions",
-        "key": "unused",
-        "model": "default",
-        "vision": False,
-        "timeout": 45,
-    },
-    {
-        "name": "OVH-Qwen",
-        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-        "key": "",
-        "model": "Qwen2.5-Coder-32B-Instruct",
-        "vision": False,
-        "timeout": 45,
-    },
-    {
-        "name": "OVH-Llama",
-        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-        "key": "",
-        "model": "Meta-Llama-3_3-70B-Instruct",
-        "vision": False,
-        "timeout": 45,
-    },
-]
-
-# Провайдеры для режима «Свой ключ» (если пользователь ввёл свой токен в кнопке «Ключ»)
-CUSTOM_PROVIDERS = [
-    ("Pollinations (gen.pollinations.ai)", "https://gen.pollinations.ai/v1/chat/completions", "openai"),
-    ("OpenRouter (openrouter.ai)", "https://openrouter.ai/api/v1/chat/completions", "openrouter/auto"),
-    ("Groq (api.groq.com)", "https://api.groq.com/openai/v1/chat/completions", "llama-3.3-70b-versatile"),
-    ("Google Gemini (OpenAI-шлюз)", "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", "gemini-2.5-flash"),
-    ("Mistral AI (api.mistral.ai)", "https://api.mistral.ai/v1/chat/completions", "mistral-small-latest"),
-    ("DeepSeek (api.deepseek.com)", "https://api.deepseek.com/v1/chat/completions", "deepseek-chat"),
-    ("OpenAI (api.openai.com)", "https://api.openai.com/v1/chat/completions", "gpt-4o-mini"),
-    ("Kilo Gateway (ai-gateway.kilo.ai)", "https://ai-gateway.kilo.ai/api/v1/chat/completions", "kilo-auto/efficient"),
-]
-
 DEFAULT_CFG = {
     "api_url": "https://gen.pollinations.ai/v1/chat/completions",
     "api_key": "",
     "model": "openai",
-    "preferred_gateway": "AUTO",
     "horde_url": "https://oai.aihorde.net/v1/chat/completions",
     "horde_models_url": "https://oai.aihorde.net/v1/models",
     "horde_key": "0000000000",
@@ -274,7 +209,6 @@ class SkyDaTApp(App):
 
         root = BorderFrame(orientation="vertical", padding=[dp(18), dp(18), dp(18), dp(18)], spacing=dp(6))
 
-        # ВЕРХНЯЯ ПАНЕЛЬ
         hdr = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(4), padding=[dp(4), dp(4), dp(4), dp(4)])
         with hdr.canvas.before:
             Color(*BG_HEADER)
@@ -300,14 +234,12 @@ class SkyDaTApp(App):
             hdr.add_widget(b)
         root.add_widget(hdr)
 
-        # ЛЕНТА ЧАТА
         self.scroll = ScrollView(do_scroll_x=False, bar_width=dp(4))
         self.chat_box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(8), padding=[dp(2), dp(4), dp(2), dp(8)])
         self.chat_box.bind(minimum_height=self.chat_box.setter("height"))
         self.scroll.add_widget(self.chat_box)
         root.add_widget(self.scroll)
 
-        # ПАНЕЛЬ ПРИКРЕПЛЁННОГО ФАЙЛА (скрыта по умолчанию)
         self.file_bar = BoxLayout(size_hint_y=None, height=dp(32), padding=[dp(8), dp(2), dp(8), dp(2)], spacing=dp(6))
         with self.file_bar.canvas.before:
             Color(0.88, 0.82, 0.68, 1)
@@ -320,7 +252,6 @@ class SkyDaTApp(App):
         self.file_bar.add_widget(self.file_lbl)
         self.file_bar.add_widget(btn_unfile)
 
-        # ПАНЕЛЬ ВВОДА
         inp_bar = BoxLayout(size_hint_y=None, height=dp(66), spacing=dp(6), padding=[dp(6), dp(5), dp(6), dp(5)])
         with inp_bar.canvas.before:
             Color(*BG_BAR)
@@ -351,26 +282,20 @@ class SkyDaTApp(App):
         inp_bar.add_widget(self.btn_send)
         root.add_widget(inp_bar)
 
-        # ВЫДВИЖНАЯ ПАНЕЛЬ СИМВОЛОВ (3 вкладки из ui_cards.py)
         self.drawer = build_symbol_drawer(self.entry)
         self.root_box = root
 
-        has_custom = bool(self.cfg.get("api_key", "").strip())
-        gw_count = len(FREE_GATEWAYS) + 1
         mode_note = (
-            f"Приоритет: личный ключ ({self.cfg.get('model', 'openai')}); при исчерпании — автопереход на {gw_count} свободных ИИ-шлюзов без ключей."
-            if has_custom
-            else f"Активен авторотатор из {gw_count} свободных ИИ-шлюзов без ключей и регистраций (свой ключ можно задать кнопкой «Ключ»)."
+            "Активен личный ключ Pollinations (резерв: сеть волонтёров AI Horde)."
+            if self.cfg.get("api_key", "").strip()
+            else "Активна свободная сеть волонтёров AI Horde (без регистрации и сроков; свой ключ Pollinations можно задать кнопкой «Ключ»)."
         )
 
         self.add_msg(
             "Система",
-            "Здравствуй, путник! ✦ SkyDaT готов к живому общению.
-"
-            "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом.
-"
-            "• Выдели пальцем любой фрагмент ответа и нажми Копировать.
-"
+            "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
+            "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом.\n"
+            "• Выдели пальцем любой фрагмент ответа и нажми Копировать.\n"
             + mode_note,
             is_ai=False,
         )
@@ -548,153 +473,60 @@ class SkyDaTApp(App):
         Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.08)
 
     def show_key_dialog(self):
-        root_box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(8))
-        sv = ScrollView(do_scroll_x=False, bar_width=dp(4))
-        box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(6), padding=[dp(2), dp(2)])
-        box.bind(minimum_height=box.setter("height"))
-
-        info = Label(
-            text=(
-                "SkyDaT работает БЕСПЛАТНО без ключей через каскад из 7 открытых шлюзов.
-"
-                "Если есть свой ключ (Pollinations, OpenRouter, Groq, Gemini, Mistral, DeepSeek, OpenAI и др.), "
-                "введи его ниже — он пойдёт первым, а если баланс кончится, SkyDaT сам переключится на свободные шлюзы:"
-            ),
-            font_name=FONT_FILE,
-            font_size=dp(12),
-            color=INK_LIGHT,
-            size_hint_y=None,
-            halign="left",
-            valign="top",
-        )
-        info.bind(size=lambda w, v: setattr(w, "text_size", (v[0], None)))
-        info.bind(texture_size=lambda w, v: setattr(w, "height", v[1] + dp(4)))
-        box.add_widget(info)
-
-        lbl_preset = Label(
-            text="Быстрый выбор провайдера для своего ключа:",
-            font_name=FONT_FILE,
-            font_size=dp(12),
-            bold=True,
-            color=(1.0, 0.86, 0.52, 1),
-            size_hint_y=None,
-            height=dp(22),
-            halign="left",
-        )
-        lbl_preset.bind(size=lambda w, v: setattr(w, "text_size", v))
-        box.add_widget(lbl_preset)
-
-        url_inp = TextInput(
-            text=self.cfg.get("api_url", DEFAULT_CFG["api_url"]),
-            hint_text="URL шлюза (OpenAI-совместимый)",
+        box = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
+        lbl = Label(
+            text="По умолчанию работает свободная сеть волонтёров AI Horde (без ключей и сроков). При желании укажи ключ Pollinations (sk_... / pk_...):",
             font_name=FONT_FILE,
             font_size=dp(12.5),
+            color=INK_LIGHT,
             size_hint_y=None,
-            height=dp(38),
-            multiline=False,
+            height=dp(60),
         )
-        model_inp = TextInput(
-            text=self.cfg.get("model", DEFAULT_CFG["model"]),
-            hint_text="Имя модели (например: openai, gpt-4o-mini, gemini-2.5-flash)",
-            font_name=FONT_FILE,
-            font_size=dp(13),
-            size_hint_y=None,
-            height=dp(38),
-            multiline=False,
-        )
+        lbl.bind(size=lambda w, v: setattr(w, "text_size", v))
         key_inp = TextInput(
             text=self.cfg.get("api_key", ""),
-            hint_text="Вставь свой API-ключ (или оставь пустым для свободного режима)",
+            hint_text="Пусто = сеть волонтёров AI Horde",
             font_name=FONT_FILE,
-            font_size=dp(13.5),
+            font_size=dp(14),
             size_hint_y=None,
-            height=dp(40),
+            height=dp(42),
             multiline=False,
         )
+        row = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(8))
+        pop = Popup(title="Настройка шлюза / ключа", content=box, size_hint=(0.92, 0.46))
 
-        # Кнопки пресетов провайдеров (по 2 в ряд)
-        for i in range(0, len(CUSTOM_PROVIDERS), 2):
-            pair = BoxLayout(size_hint_y=None, height=dp(32), spacing=dp(4))
-            for pname, purl, pmod in CUSTOM_PROVIDERS[i:i + 2]:
-                short_name = pname.split(" (")[0]
-                pb = InstantButton(
-                    text=short_name,
-                    font_name=FONT_FILE,
-                    font_size=dp(11.5),
-                    color=INK_LIGHT,
-                    bg_color=(0.24, 0.34, 0.46, 1),
-                )
-                def _apply_preset(u=purl, m=pmod):
-                    url_inp.text = u
-                    model_inp.text = m
-                pb.bind(on_release=lambda *a, fn=_apply_preset: fn())
-                pair.add_widget(pb)
-            box.add_widget(pair)
-
-        box.add_widget(Label(text="Адрес API (URL):", font_name=FONT_FILE, font_size=dp(11.5), color=INK_LIGHT, size_hint_y=None, height=dp(20), halign="left"))
-        box.add_widget(url_inp)
-        box.add_widget(Label(text="Модель:", font_name=FONT_FILE, font_size=dp(11.5), color=INK_LIGHT, size_hint_y=None, height=dp(20), halign="left"))
-        box.add_widget(model_inp)
-        box.add_widget(Label(text="Свой API-ключ:", font_name=FONT_FILE, font_size=dp(11.5), color=INK_LIGHT, size_hint_y=None, height=dp(20), halign="left"))
-        box.add_widget(key_inp)
-
-        sv.add_widget(box)
-        root_box.add_widget(sv)
-
-        row = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(6))
-        pop = Popup(title="Свой ключ и свободные шлюзы", content=root_box, size_hint=(0.95, 0.82))
-
-        b_save = InstantButton(text="Сохранить", font_name=FONT_FILE, font_size=dp(12.5), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
-        b_free = InstantButton(text="Только свободные", font_name=FONT_FILE, font_size=dp(12), bold=True, color=INK_LIGHT, bg_color=(0.68, 0.44, 0.16, 1))
-        b_cancel = InstantButton(text="Закрыть", font_name=FONT_FILE, font_size=dp(12.5), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
+        b_save = InstantButton(text="Сохранить", font_name=FONT_FILE, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
+        b_cancel = InstantButton(text="Закрыть", font_name=FONT_FILE, font_size=dp(13), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
 
         def _save_k(*a):
-            self.cfg["api_url"] = url_inp.text.strip() or DEFAULT_CFG["api_url"]
-            self.cfg["model"] = model_inp.text.strip() or "openai"
             self.cfg["api_key"] = key_inp.text.strip()
             save_config(self.cfg)
-            if self.cfg["api_key"]:
-                self.add_msg(
-                    "Система",
-                    f"Свой ключ сохранён ({self.cfg['model']}). Если баланс иссякнет, SkyDaT автоматически переключится на 7 свободных шлюзов ✦",
-                    is_ai=False,
-                )
-            else:
-                self.add_msg("Система", "Включён каскад из 7 свободных ИИ-шлюзов без ключей ✦", is_ai=False)
-            pop.dismiss()
-
-        def _only_free(*a):
-            key_inp.text = ""
-            self.cfg["api_key"] = ""
-            save_config(self.cfg)
-            self.add_msg("Система", "Ключ очищен. Активен каскад из 7 свободных ИИ-шлюзов без лимитов ✦", is_ai=False)
+            self.add_msg(
+                "Система",
+                "Ключ Pollinations сохранён (резерв: AI Horde) ✦" if self.cfg["api_key"] else "Включена свободная сеть волонтёров AI Horde ✦",
+                is_ai=False,
+            )
             pop.dismiss()
 
         b_save.bind(on_release=_save_k)
-        b_free.bind(on_release=_only_free)
         b_cancel.bind(on_release=lambda *a: pop.dismiss())
         row.add_widget(b_save)
-        row.add_widget(b_free)
         row.add_widget(b_cancel)
-        root_box.add_widget(row)
+
+        box.add_widget(lbl)
+        box.add_widget(key_inp)
+        box.add_widget(row)
         pop.open()
 
     def show_about(self):
         about_text = (
             "Вспоминаю программирование. Удобно с ИИ стало коды строгать — "
             "ручная вёрстка это такое кропотливое дело, как в Тибетских монастырях "
-            "янтры выкладывать днями и ночами.
-
-"
+            "янтры выкладывать днями и ночами.\n\n"
             "Создал людям этот живой чат с ИИ в обход ограничений: без подписок, "
-            "без рекламы и без всякой лишней нагрузки на смартфоны.
-
-"
-            "Автор проекта: ДживанМукта АС Брахмадев (Сергеев Сергей Владимирович).
-"
-            "Волга — Арктика — Звезда • лета 7535-ое...
-
-"
+            "без рекламы и без всякой лишней нагрузки на смартфоны.\n\n"
+            "Автор проекта: ДживанМукта АС Брахмадев (Сергеев Сергей Владимирович).\n"
+            "Волга — Арктика — Звезда • лета 7535-ое...\n\n"
             "✦  ☾  ☸  Ψ  ♥  Ψ  ☸  ☽  ✦"
         )
         box = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(12))
@@ -727,24 +559,17 @@ class SkyDaTApp(App):
                         b64 = base64.b64encode(f.read()).decode("ascii")
                     mime = "image/png" if ext == ".png" else "image/jpeg"
                     user_content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
-                    display_msg = (display_msg + f"
-[Изображение: {fname}]").strip()
+                    display_msg = (display_msg + f"\n[Изображение: {fname}]").strip()
                 except Exception as e:
-                    display_msg = (display_msg + f"
-[Ошибка фото: {e}]").strip()
+                    display_msg = (display_msg + f"\n[Ошибка фото: {e}]").strip()
             else:
                 try:
                     with open(self.attached_file, "r", encoding="utf-8", errors="replace") as f:
                         file_txt = f.read(28000)
-                    user_content.append({"type": "text", "text": f"Содержимое файла {fname}:
-```
-{file_txt}
-```"})
-                    display_msg = (display_msg + f"
-[Файл: {fname}]").strip()
+                    user_content.append({"type": "text", "text": f"Содержимое файла {fname}:\n```\n{file_txt}\n```"})
+                    display_msg = (display_msg + f"\n[Файл: {fname}]").strip()
                 except Exception as e:
-                    display_msg = (display_msg + f"
-[Ошибка файла: {e}]").strip()
+                    display_msg = (display_msg + f"\n[Ошибка файла: {e}]").strip()
             self.clear_attachment()
 
         self.add_msg("Ты", display_msg, is_ai=False)
@@ -752,12 +577,10 @@ class SkyDaTApp(App):
         self.btn_send.disabled = True
         threading.Thread(target=self._worker, daemon=True).start()
 
-    def _call_endpoint(self, url, api_key, payload, timeout=55):
+    def _call_endpoint(self, url, api_key, payload, timeout=75):
         headers = {
             "Content-Type": "application/json",
             "Client-Agent": "SkyDaT:1.0:Brahmadev",
-            "HTTP-Referer": "https://github.com/brahmadev-svg/skydat",
-            "X-Title": "SkyDaT",
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
@@ -768,13 +591,13 @@ class SkyDaTApp(App):
                 return r
             except requests.exceptions.SSLError as e:
                 last_err = e
-                time.sleep(0.6)
+                time.sleep(0.8)
             except Exception as e:
                 last_err = e
                 break
         raise last_err
 
-    def _flatten_messages(self, msgs):
+    def _flatten_messages_for_horde(self, msgs):
         flat = []
         for m in msgs:
             role = m.get("role", "user")
@@ -787,25 +610,11 @@ class SkyDaTApp(App):
                             parts.append(item.get("text", ""))
                         elif item.get("type") == "image_url":
                             parts.append("[Приложено изображение]")
-                text = "
-".join(p for p in parts if p).strip()
+                text = "\n".join(p for p in parts if p).strip()
             else:
                 text = str(content)
             flat.append({"role": role, "content": text})
         return flat
-
-    def _extract_reply(self, data):
-        if isinstance(data, dict):
-            choices = data.get("choices")
-            if choices and isinstance(choices, list):
-                msg = choices[0].get("message") or {}
-                txt = msg.get("content") or choices[0].get("text")
-                if txt and str(txt).strip():
-                    return str(txt).strip()
-            for k in ("response", "output", "text", "content"):
-                if data.get(k) and isinstance(data[k], str) and data[k].strip():
-                    return data[k].strip()
-        return None
 
     def _pick_horde_model(self):
         models_url = self.cfg.get("horde_models_url", DEFAULT_CFG["horde_models_url"]).strip()
@@ -830,80 +639,42 @@ class SkyDaTApp(App):
         model_id = self._pick_horde_model()
         payload = {
             "model": model_id,
-            "messages": self._flatten_messages(self.history[-12:]),
-            "max_tokens": 900,
+            "messages": self._flatten_messages_for_horde(self.history[-12:]),
+            "max_tokens": 700,
             "temperature": 0.7,
         }
-        r = self._call_endpoint(horde_url, horde_key, payload, timeout=95)
+        r = self._call_endpoint(horde_url, horde_key, payload, timeout=110)
         r.raise_for_status()
-        return self._extract_reply(r.json())
+        data = r.json()
+        return data["choices"][0]["message"]["content"]
 
     def _worker(self):
-        errors = []
-        reply = None
-        source_tag = ""
-
-        # 1. Если у пользователя задан свой личный ключ — сначала пробуем его
-        api_key = self.cfg.get("api_key", "").strip()
-        primary_url = self.cfg.get("api_url", DEFAULT_CFG["api_url"]).strip()
-        primary_model = self.cfg.get("model", "openai").strip() or "openai"
-
-        if api_key:
-            try:
-                payload = {
-                    "model": primary_model,
-                    "messages": self.history[-16:],
-                }
-                r = self._call_endpoint(primary_url, api_key, payload, timeout=55)
-                if r.status_code == 200:
-                    reply = self._extract_reply(r.json())
-                    if reply:
-                        source_tag = "Личный ключ"
-                else:
-                    errors.append(f"Личный ключ: HTTP {r.status_code}")
-            except Exception as e:
-                errors.append(f"Личный ключ: {e}")
-
-        # 2. Каскад открытых шлюзов без ключей (если личный ключ не задан, исчерпан или выдал ошибку)
-        if not reply:
-            for gw in FREE_GATEWAYS:
-                try:
-                    msgs = self.history[-14:] if gw.get("vision") else self._flatten_messages(self.history[-14:])
-                    payload = {
-                        "model": gw["model"],
-                        "messages": msgs,
-                        "temperature": 0.7,
-                    }
-                    r = self._call_endpoint(gw["url"], gw.get("key", ""), payload, timeout=gw.get("timeout", 45))
-                    if r.status_code == 200:
-                        reply = self._extract_reply(r.json())
-                        if reply:
-                            source_tag = gw["name"]
-                            break
-                    else:
-                        errors.append(f"{gw['name']}: HTTP {r.status_code}")
-                except Exception as e:
-                    errors.append(f"{gw['name']}: {type(e).__name__}")
-
-        # 3. Последний резерв — децентрализованная сеть волонтёров AI Horde
-        if not reply:
-            try:
-                reply = self._query_horde()
-                if reply:
-                    source_tag = "AI-Horde"
-            except Exception as e:
-                errors.append(f"AI-Horde: {type(e).__name__}")
-
         try:
-            if reply:
-                reply_clean = clean_text(reply)
-                self.history.append({"role": "assistant", "content": reply_clean})
-                sender_title = f"АС ({source_tag})" if source_tag else "АС"
-                Clock.schedule_once(lambda dt: self.add_msg(sender_title, reply_clean, is_ai=True))
-            else:
-                detail = "; ".join(errors[-4:]) if errors else "нет ответа от серверов"
-                err_msg = f"[X] Все шлюзы временно заняты ({detail}). Попробуй отправить ещё раз."
-                Clock.schedule_once(lambda dt: self.add_msg("Система", err_msg, is_ai=False))
+            api_key = self.cfg.get("api_key", "").strip()
+            primary_url = self.cfg.get("api_url", DEFAULT_CFG["api_url"]).strip()
+            reply = None
+
+            if api_key:
+                try:
+                    payload = {
+                        "model": self.cfg.get("model", "openai"),
+                        "messages": self.history[-16:],
+                    }
+                    r = self._call_endpoint(primary_url, api_key, payload, timeout=75)
+                    if r.status_code == 200:
+                        reply = r.json()["choices"][0]["message"]["content"]
+                except Exception:
+                    reply = None
+
+            if not reply:
+                reply = self._query_horde()
+
+            reply_clean = clean_text(reply)
+            self.history.append({"role": "assistant", "content": reply_clean})
+            Clock.schedule_once(lambda dt: self.add_msg("АС", reply_clean, is_ai=True))
+        except Exception as e:
+            err_msg = f"[X] Ошибка связи: {e}"
+            Clock.schedule_once(lambda dt: self.add_msg("Система", err_msg, is_ai=False))
         finally:
             Clock.schedule_once(lambda dt: setattr(self.btn_send, "disabled", False))
 
