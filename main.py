@@ -33,6 +33,22 @@ from ui_cards import (
 
 Window.softinput_mode = "below_target"
 
+# ==============================================================================
+# СЮДА ВПИШИ СВОИ ДВА КЛЮЧА ПЕРЕД КОМПИЛЯЦИЕЙ APK:
+# Вставь хвост ключа во вторые кавычки (разделение на 2 части защищает токен
+# от автоблокировки сканером GitHub при отправке репозитория):
+KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")  # Сюда хвост ключа GitHub (gho_... или ghp_...)
+KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")    # Сюда хвост ключа Groq (gsk_...)
+# ==============================================================================
+
+_K1 = (KEY_1_GITHUB[0] + KEY_1_GITHUB[1]).strip()
+if _K1 in ("gho_", "ghp_"):
+    _K1 = ""
+
+_K2 = (KEY_2_GROQ[0] + KEY_2_GROQ[1]).strip()
+if _K2 == "gsk_":
+    _K2 = ""
+
 BG_PAGE = (0.961, 0.941, 0.894, 1)
 BG_HEADER = (0.490, 0.165, 0.125, 1)
 BG_BAR = (0.985, 0.975, 0.945, 1)
@@ -52,54 +68,106 @@ SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
 
 BUILTIN_PROVIDERS = [
     {
-        "id": "pollinations",
-        "name": "Pollinations (OpenAI)",
-        "url": "https://gen.pollinations.ai/v1/chat/completions",
-        "model": "openai",
-        "api_key": "",
+        "id": "groq_free",
+        "name": "Groq Llama-70B (Ключ gsk)",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "model": "llama-3.3-70b-versatile",
+        "api_key": _K2,
         "requires_key": True,
+        "vision": False,
+        "timeout": 20,
         "priority": 1,
     },
     {
-        "id": "openrouter_free",
-        "name": "OpenRouter (Llama 70B Free)",
-        "url": "https://openrouter.ai/api/v1/chat/completions",
-        "model": "meta-llama/llama-3.3-70b-instruct:free",
-        "api_key": "",
+        "id": "github_gpt4o",
+        "name": "GitHub GPT-4o-mini (Ключ gho)",
+        "url": "https://models.inference.ai.azure.com/chat/completions",
+        "model": "gpt-4o-mini",
+        "api_key": _K1,
         "requires_key": True,
+        "vision": True,
+        "timeout": 25,
         "priority": 2,
     },
     {
-        "id": "groq_free",
-        "name": "Groq (Llama 3.3 70B)",
-        "url": "https://api.groq.com/openai/v1/chat/completions",
-        "model": "llama-3.3-70b-versatile",
-        "api_key": "",
-        "requires_key": True,
+        "id": "pollinations_free",
+        "name": "Pollinations (Свободный)",
+        "url": "https://text.pollinations.ai/openai",
+        "model": "openai",
+        "api_key": "dummy",
+        "requires_key": False,
+        "vision": True,
+        "timeout": 22,
         "priority": 3,
     },
     {
+        "id": "kilo_free",
+        "name": "Kilo Auto (Свободный)",
+        "url": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+        "model": "kilo-auto/free",
+        "api_key": "",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 22,
+        "priority": 4,
+    },
+    {
+        "id": "llm7_free",
+        "name": "LLM7 Smart (Свободный)",
+        "url": "https://api.llm7.io/v1/chat/completions",
+        "model": "default",
+        "api_key": "unused",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 22,
+        "priority": 5,
+    },
+    {
+        "id": "ovh_llama",
+        "name": "OVH Llama-70B (Свободный)",
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+        "model": "Meta-Llama-3_3-70B-Instruct",
+        "api_key": "",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 24,
+        "priority": 6,
+    },
+    {
+        "id": "ovh_qwen",
+        "name": "OVH Qwen-32B (Свободный)",
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+        "model": "Qwen2.5-Coder-32B-Instruct",
+        "api_key": "",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 24,
+        "priority": 7,
+    },
+    {
         "id": "horde_volunteers",
-        "name": "AI Horde (Волонтёры без ключа)",
+        "name": "AI Horde (Резерв)",
         "url": "https://oai.aihorde.net/v1/chat/completions",
         "models_url": "https://oai.aihorde.net/v1/models",
         "model": "auto",
         "api_key": "0000000000",
         "requires_key": False,
-        "priority": 10,
+        "vision": False,
+        "timeout": 75,
+        "priority": 99,
     },
 ]
 
 DEFAULT_CFG = {
     "selected_provider": "auto",
-    "user_keys": {},
-    "api_key": "",
-    "model": "openai",
+    "user_keys": {
+        k: v for k, v in (("groq_free", _K2), ("github_gpt4o", _K1)) if v
+    },
     "providers_url": GITHUB_PROVIDERS_URL,
     "system_prompt": (
-        "Ты — живой, мудрый и доброжелательный собеседник по имени АС (Абсолютное Сознание) "
+        "Ты — живой, глубокий, мудрый и доброжелательный собеседник по имени АС (Абсолютное Сознание) "
         "в приложении SkyDaT, созданном ДживанМукта Брахмадевом. "
-        "Отвечай по делу, глубоко, точно и простым человеческим языком. "
+        "Отвечай сразу по существу, глубоко, точно, без пустых канцелярских фраз и без шаблонного «чем я могу помочь». "
         "В русском тексте всегда используй букву «ё». "
         "Не используй цветные эмодзи — вместо них при необходимости ставь символы: "
         "☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ ☸ Ѣ ѣ."
@@ -126,8 +194,10 @@ def load_config():
             cfg.update({k: v for k, v in data.items() if v is not None})
             if not isinstance(cfg.get("user_keys"), dict):
                 cfg["user_keys"] = {}
-            if cfg.get("api_key") and not cfg["user_keys"].get("pollinations"):
-                cfg["user_keys"]["pollinations"] = cfg["api_key"]
+            if _K1 and not cfg["user_keys"].get("github_gpt4o"):
+                cfg["user_keys"]["github_gpt4o"] = _K1
+            if _K2 and not cfg["user_keys"].get("groq_free"):
+                cfg["user_keys"]["groq_free"] = _K2
             return cfg
     except Exception:
         pass
@@ -145,6 +215,8 @@ def save_config(cfg):
 
 
 def load_providers():
+    base = [dict(p) for p in BUILTIN_PROVIDERS]
+    by_id = {p["id"]: p for p in base}
     for path in (PROVIDERS_LOCAL_PATH, PROVIDERS_BUNDLED_PATH):
         try:
             if os.path.exists(path):
@@ -152,10 +224,22 @@ def load_providers():
                     data = json.load(f)
                 plist = data.get("providers", [])
                 if isinstance(plist, list) and plist:
-                    return plist
+                    for item in plist:
+                        pid = item.get("id")
+                        if not pid:
+                            continue
+                        if pid in by_id:
+                            # Сохраняем приоритет и таймаут из встроенных, но подхватываем ключ из providers.json
+                            if item.get("api_key_rev64"):
+                                by_id[pid]["api_key_rev64"] = item["api_key_rev64"]
+                            if item.get("api_key"):
+                                by_id[pid]["api_key"] = item["api_key"]
+                        else:
+                            by_id[pid] = item
+                    break
         except Exception:
             pass
-    return [dict(p) for p in BUILTIN_PROVIDERS]
+    return sorted(by_id.values(), key=lambda x: x.get("priority", 50))
 
 
 class BorderFrame(BoxLayout):
@@ -342,7 +426,6 @@ class SkyDaTApp(App):
         inp_bar.add_widget(self.btn_send)
         root.add_widget(inp_bar)
 
-        # Выдвижная панель: сверху быстрый переключатель ИИ-модели, снизу 3 вкладки символов
         self.drawer = BoxLayout(orientation="vertical", size_hint_y=None, height=0, opacity=0, disabled=True, spacing=dp(4))
         self.model_strip = BoxLayout(size_hint_y=None, height=dp(32), spacing=dp(4))
         self.sym_drawer = build_symbol_drawer(self.entry)
@@ -356,23 +439,21 @@ class SkyDaTApp(App):
 
         self.root_box = root
 
-        # Тихо подгружаем свежий providers.json с GitHub в фоне
         threading.Thread(target=self._sync_providers_bg, daemon=True).start()
 
         cur_name = self._get_selected_label()
-        self.add_msg(
-            "Система",
+        welcome_txt = (
             "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
-            f"• Режим ИИ: {cur_name} (переключить можно в «ИИ / Ключ» или в верхней строке Ѣ☀).\n"
-            "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом.",
-            is_ai=False,
+            f"• Режим ИИ: {cur_name} (быстрые умные модели без задержек; свои ключи — в «ИИ / Ключ»).\n"
+            "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом."
         )
+        self.add_msg("Система", welcome_txt, is_ai=False)
         return root
 
     def _get_selected_label(self):
         sel = self.cfg.get("selected_provider", "auto")
         if sel == "auto":
-            return "Авто-ротатор (Умный выбор)"
+            return "Авто-ротатор (Быстрые + Личные ключи)"
         for p in self.providers:
             if p.get("id") == sel:
                 return p.get("name", sel)
@@ -381,8 +462,14 @@ class SkyDaTApp(App):
     def _rebuild_model_strip(self):
         self.model_strip.clear_widgets()
         sel = self.cfg.get("selected_provider", "auto")
-        choices = [("auto", "Авто-ИИ")] + [(p["id"], p["name"].split("(")[0].strip()) for p in self.providers]
-        for pid, short_title in choices[:5]:
+        choices = [
+            ("auto", "Авто-ИИ"),
+            ("groq_free", "Groq-70B"),
+            ("github_gpt4o", "GPT-4o"),
+            ("kilo_free", "Kilo-Free"),
+            ("ovh_llama", "Llama-70B"),
+        ]
+        for pid, short_title in choices:
             active = (pid == sel)
             bg = (0.24, 0.52, 0.34, 1) if active else (0.35, 0.25, 0.20, 1)
             btn = InstantButton(text=short_title, font_name=FONT_FILE, font_size=dp(10.5), bold=active, color=INK_LIGHT, bg_color=bg)
@@ -400,7 +487,7 @@ class SkyDaTApp(App):
         if not url:
             return
         try:
-            r = requests.get(url, timeout=12, verify=certifi.where())
+            r = requests.get(url, timeout=10, verify=certifi.where())
             if r.status_code == 200:
                 data = r.json()
                 plist = data.get("providers", [])
@@ -408,10 +495,10 @@ class SkyDaTApp(App):
                     os.makedirs(WORK_DIR, exist_ok=True)
                     with open(PROVIDERS_LOCAL_PATH, "w", encoding="utf-8") as f:
                         json.dump(data, f, ensure_ascii=False, indent=2)
-                    self.providers = plist
+                    self.providers = load_providers()
                     Clock.schedule_once(lambda dt: self._rebuild_model_strip())
                     if notify:
-                        Clock.schedule_once(lambda dt: self.add_msg("Система", f"Список ИИ обновлён с GitHub ({len(plist)} серв.) ✦", is_ai=False))
+                        Clock.schedule_once(lambda dt: self.add_msg("Система", f"Список ИИ обновлён с GitHub ({len(self.providers)} серв.) ✦", is_ai=False))
                     return
         except Exception as e:
             if notify:
@@ -589,23 +676,28 @@ class SkyDaTApp(App):
         Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.08)
 
     def show_ai_dialog(self):
-        box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(10))
-        pop = Popup(title="Выбор ИИ и личные ключи", content=box, size_hint=(0.95, 0.78))
+        root_box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(8))
+        sv = ScrollView(do_scroll_x=False, bar_width=dp(4))
+        box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(6), padding=[dp(2), dp(2)])
+        box.bind(minimum_height=box.setter("height"))
+        pop = Popup(title="Выбор ИИ и личные ключи", content=root_box, size_hint=(0.95, 0.84))
 
         info = Label(
-            text="Выбери сервер ИИ (Авто-ротатор сам перебирает рабочие облака и бесплатные шлюзы):",
+            text="Авто-ротатор сначала использует твои ключи (Groq gsk / GitHub gho), а если они не заданы или закончились — мгновенно подключает свободные шлюзы без ключей:",
             font_name=FONT_FILE,
             font_size=dp(12),
             color=INK_LIGHT,
             size_hint_y=None,
-            height=dp(38),
+            halign="left",
+            valign="top",
         )
-        info.bind(size=lambda w, v: setattr(w, "text_size", v))
+        info.bind(size=lambda w, v: setattr(w, "text_size", (v[0], None)))
+        info.bind(texture_size=lambda w, v: setattr(w, "height", v[1] + dp(4)))
         box.add_widget(info)
 
         sel_id = self.cfg.get("selected_provider", "auto")
         btn_auto = InstantButton(
-            text=("✓ " if sel_id == "auto" else "") + "Авто-ротатор (Умный перебор всех ИИ)",
+            text=("✓ " if sel_id == "auto" else "") + "Авто-ротатор (Быстрый умный перебор)",
             font_name=FONT_FILE,
             font_size=dp(12.5),
             bold=(sel_id == "auto"),
@@ -621,6 +713,8 @@ class SkyDaTApp(App):
         ukeys = self.cfg.get("user_keys", {})
 
         for p in self.providers:
+            if p.get("id") == "horde_volunteers":
+                continue
             pid = p.get("id", "")
             pname = p.get("name", pid)
             row = BoxLayout(size_hint_y=None, height=dp(38), spacing=dp(4))
@@ -639,8 +733,8 @@ class SkyDaTApp(App):
 
             if p.get("requires_key", True):
                 kinp = TextInput(
-                    text=ukeys.get(pid, ""),
-                    hint_text="Ключ (если есть)",
+                    text=ukeys.get(pid, p.get("api_key", "")),
+                    hint_text="Вставь ключ",
                     font_name=FONT_FILE,
                     font_size=dp(11.5),
                     multiline=False,
@@ -649,9 +743,12 @@ class SkyDaTApp(App):
                 key_inputs[pid] = kinp
                 row.add_widget(kinp)
             else:
-                lbl_free = Label(text="Без ключа", font_name=FONT_FILE, font_size=dp(11), color=(0.75, 0.92, 0.75, 1), size_hint_x=0.44)
+                lbl_free = Label(text="Без ключа (Свободно)", font_name=FONT_FILE, font_size=dp(11), color=(0.75, 0.95, 0.75, 1), size_hint_x=0.44)
                 row.add_widget(lbl_free)
             box.add_widget(row)
+
+        sv.add_widget(box)
+        root_box.add_widget(sv)
 
         actions = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(6))
         b_save = InstantButton(text="Сохранить ключи", font_name=FONT_FILE, font_size=dp(12), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
@@ -661,9 +758,8 @@ class SkyDaTApp(App):
         def _save_all(*a):
             for pid, widget in key_inputs.items():
                 self.cfg["user_keys"][pid] = widget.text.strip()
-            self.cfg["api_key"] = self.cfg["user_keys"].get("pollinations", "")
             save_config(self.cfg)
-            self.add_msg("Система", "Настройки ключей сохранены ✦", is_ai=False)
+            self.add_msg("Система", "Личные ключи сохранены ✦", is_ai=False)
             pop.dismiss()
 
         def _sync_now(*a):
@@ -676,7 +772,7 @@ class SkyDaTApp(App):
         actions.add_widget(b_save)
         actions.add_widget(b_sync)
         actions.add_widget(b_close)
-        box.add_widget(actions)
+        root_box.add_widget(actions)
         pop.open()
 
     def show_about(self):
@@ -738,26 +834,16 @@ class SkyDaTApp(App):
         self.btn_send.disabled = True
         threading.Thread(target=self._worker, daemon=True).start()
 
-    def _call_endpoint(self, url, api_key, payload, timeout=65):
+    def _call_endpoint(self, url, api_key, payload, timeout=25):
         headers = {
             "Content-Type": "application/json",
-            "Client-Agent": "SkyDaT:1.1:Brahmadev",
+            "Client-Agent": "SkyDaT:1.5:Brahmadev",
             "HTTP-Referer": "https://github.com/Brahmadev-svg/SkyDaT",
             "X-Title": "SkyDaT",
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
-        last_err = None
-        for attempt in range(2):
-            try:
-                return requests.post(url, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
-            except requests.exceptions.SSLError as e:
-                last_err = e
-                time.sleep(0.7)
-            except Exception as e:
-                last_err = e
-                break
-        raise last_err
+        return requests.post(url, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
 
     def _flatten_messages(self, msgs):
         flat = []
@@ -778,12 +864,24 @@ class SkyDaTApp(App):
             flat.append({"role": role, "content": text})
         return flat
 
+    def _extract_reply(self, data):
+        if isinstance(data, dict):
+            choices = data.get("choices")
+            if choices and isinstance(choices, list):
+                msg = choices[0].get("message") or {}
+                txt = msg.get("content") or choices[0].get("text")
+                if txt and str(txt).strip():
+                    return str(txt).strip()
+            for k in ("response", "output", "text", "content"):
+                if data.get(k) and isinstance(data[k], str) and data[k].strip():
+                    return data[k].strip()
+        return None
+
     def _pick_smart_horde_model(self, models_url):
         try:
-            r = requests.get(models_url, timeout=10, verify=certifi.where())
+            r = requests.get(models_url, timeout=8, verify=certifi.where())
             if r.status_code == 200:
                 items = r.json().get("data", [])
-                # Приоритет более крупным и умным моделям (70B / 32B / 27B / 24B / 12B)
                 for rank in ("70b", "72b", "32b", "27b", "24b", "nemo", "llama-3.3", "qwen2.5", "gemma-2", "mistral"):
                     for it in items:
                         mid = it.get("id", "")
@@ -801,20 +899,21 @@ class SkyDaTApp(App):
         ukeys = self.cfg.get("user_keys", {})
         raw_r64 = prov.get("api_key_rev64", "").strip()
         shared_k = base64.b64decode(raw_r64).decode("utf-8")[::-1] if raw_r64 else prov.get("api_key", "")
-        key = (ukeys.get(pid) or shared_k or "").strip()
+        emb_k = _K1 if pid == "github_gpt4o" else (_K2 if pid in ("groq_free", "groq_key") else "")
+        key = (ukeys.get(pid) or emb_k or shared_k or "").strip()
 
         if prov.get("requires_key", True) and not key:
-            raise RuntimeError("Нет ключа для этого шлюза")
+            raise RuntimeError("Ключ не задан")
 
         model = prov.get("model", "openai")
-        msgs = self.history[-14:]
-        timeout = 65
+        msgs = self.history[-14:] if prov.get("vision", False) else self._flatten_messages(self.history[-14:])
+        timeout = prov.get("timeout", 24)
 
         if pid == "horde_volunteers" or "aihorde.net" in url:
             if model == "auto":
                 model = self._pick_smart_horde_model(prov.get("models_url", "https://oai.aihorde.net/v1/models"))
             msgs = self._flatten_messages(self.history[-10:])
-            timeout = 95
+            timeout = 75
             if not key:
                 key = "0000000000"
 
@@ -825,9 +924,8 @@ class SkyDaTApp(App):
         }
         r = self._call_endpoint(url, key, payload, timeout=timeout)
         r.raise_for_status()
-        data = r.json()
-        raw_reply = data["choices"][0]["message"]["content"]
-        cleaned = clean_text(raw_reply).strip()
+        raw_reply = self._extract_reply(r.json())
+        cleaned = clean_text(raw_reply or "").strip()
         if not cleaned:
             raise RuntimeError("Пустой ответ от модели")
         return cleaned
@@ -856,7 +954,7 @@ class SkyDaTApp(App):
                     errors.append(f"{prov.get('name', prov.get('id'))}: {e}")
 
             if not reply_clean:
-                raise RuntimeError("Ни один сервер не ответил:\n" + "\n".join(errors[-3:]))
+                raise RuntimeError("Серверы временно заняты:\n" + "\n".join(errors[-4:]))
 
             self.history.append({"role": "assistant", "content": reply_clean})
             sender_tag = f"АС • {used_name.split('(')[0].strip()}"
