@@ -1,5 +1,4 @@
-_K1 = _K2 = _K3 = ''
-import os, json, threading, base64, time, io
+import os, json, threading, base64, time, io, traceback
 from kivy.config import Config
 Config.set("kivy", "keyboard_mode", "system")
 
@@ -38,14 +37,13 @@ Window.softinput_mode = "below_target"
 KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")
 KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")
 KEY_3_GROQ = ("gsk_", "PbpIp51lY3cajitizeAYWGdyb3FYRPJGhXd4N8rHDVZbrHlZFKEC")
+_K3 = (KEY_3_GROQ[0] + KEY_3_GROQ[1]).strip()
 
 
-if _K1 in ("ghp_", "ghp_"):
-    _K1 = "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22"
+_K1 = (KEY_1_GITHUB[0] + KEY_1_GITHUB[1]).strip()
 
 
-if _K2 == "gsk_":
-    _K2 = "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu"
+_K2 = (KEY_2_GROQ[0] + KEY_2_GROQ[1]).strip()
 
 
 BG_PAGE = (0.961, 0.941, 0.894, 1)
@@ -1025,5 +1023,15 @@ class SkyDaTApp(App):
             Clock.schedule_once(lambda dt: setattr(self.btn_send, "disabled", False))
 
 if __name__ == "__main__":
-    SkyDaTApp().run()
+    try:
+        SkyDaTApp().run()
+    except Exception:
+        err = traceback.format_exc()
+        try:
+            os.makedirs(WORK_DIR, exist_ok=True)
+            with open(os.path.join(WORK_DIR, "crash_apk.log"), "w", encoding="utf-8") as lf:
+                lf.write(err)
+        except Exception:
+            pass
+        raise
 

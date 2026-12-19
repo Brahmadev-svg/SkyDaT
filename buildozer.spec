@@ -3,10 +3,10 @@ title = SkyDaT
 package.name = skydat
 package.domain = org.brahmadev
 source.dir = .
-source.include_exts = py,png,jpg,kv,atlas,ttf
+source.include_exts = py,png,jpg,kv,atlas,ttf,json
 version = 1.0
 icon.filename = %(source.dir)s/icon.png
-requirements = python3,kivy==2.3.0,requests,certifi,pillow,pypdf
+requirements = python3,kivy==2.3.0,requests,certifi,pil,pypdf
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,MANAGE_EXTERNAL_STORAGE
