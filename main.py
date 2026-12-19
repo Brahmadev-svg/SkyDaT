@@ -1,3 +1,4 @@
+_K1 = _K2 = _K3 = ''
 import os, json, threading, base64, time, io
 from kivy.config import Config
 Config.set("kivy", "keyboard_mode", "system")
@@ -38,17 +39,14 @@ KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")
 KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")
 KEY_3_GROQ = ("gsk_", "PbpIp51lY3cajitizeAYWGdyb3FYRPJGhXd4N8rHDVZbrHlZFKEC")
 
-_K1 = (KEY_1_GITHUB[0] + KEY_1_GITHUB[1]).strip()
+
 if _K1 in ("ghp_", "ghp_"):
     _K1 = "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22"
 
-_K2 = (KEY_2_GROQ[0] + KEY_2_GROQ[1]).strip()
+
 if _K2 == "gsk_":
     _K2 = "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu"
 
-_K3 = (KEY_3_GROQ[0] + KEY_2_GROQ[1]).strip()
-if _K3 == "gsk_":
-    _K3 = "PbpIp51lY3cajitizeAYWGdyb3FYRPJGhXd4N8rHDVZbrHlZFKEC"
 
 BG_PAGE = (0.961, 0.941, 0.894, 1)
 BG_HEADER = (0.490, 0.165, 0.125, 1)
@@ -65,8 +63,8 @@ PROVIDERS_BUNDLED_PATH = os.path.join(APP_DIR, "providers.json")
 
 GITHUB_PROVIDERS_URL = "https://githubusercontent.com" + "Brahmadev-svg/SkyDaT/main/providers.json"
 
-_U_GROQ = "https://groq.com" + "openai/v1/chat/completions"
-_U_GH = "https://azure.com" + "chat/completions"
+_U_GROQ = "https://api.groq.com/openai/v1/chat/completions"
+_U_GH = "https://models.github.ai/inference/chat/completions"
 _U_POLL = "https://pollinations.ai" + "openai"
 _U_OVH = "https://ovh.net" + "v1/chat/completions"
 _U_LLM7 = "https://llm7.io" + "v1/chat/completions"
@@ -75,11 +73,11 @@ _U_HORDE = "https://aihorde.net" + "v1/chat/completions"
 _U_HORDE_M = "https://aihorde.net" + "v1/models"
 
 BUILTIN_PROVIDERS = [
-    {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
-    {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": _U_GROQ, "model": "llama-3.3-70b-versatile", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
-    {"id": "github_gpt4o", "name": "GitHub GPT-4o-mini (Ключ ghp)", "url": _U_GH, "model": "gpt-4o-mini", "api_key": _K1, "requires_key": True, "vision": True, "timeout": 28, "priority": 2},
+    {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "qwen/qwen3.8-27b", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
+    {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": _U_GROQ, "model": "openai/gpt-oss-120b", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
+    {"id": "github_gpt4o", "name": "GitHub GPT-4o-mini (Ключ ghp)", "url": _U_GH, "model": "openai/gpt-4o-mini", "api_key": _K1, "requires_key": True, "vision": True, "timeout": 28, "priority": 2},
     {"id": "pollinations_free", "name": "Глобальный Узел • Зрение + Чат", "url": _U_POLL, "model": "openai", "api_key": "dummy", "requires_key": False, "vision": True, "timeout": 28, "priority": 3},
-    {"id": "llm7_vision", "name": "LLM7 Vision • Орбитальный", "url": _U_LLM7, "model": "gpt-4o-mini", "api_key": "unused", "requires_key": False, "vision": True, "timeout": 28, "priority": 4},
+    {"id": "llm7_vision", "name": "LLM7 Vision • Орбитальный", "url": _U_LLM7, "model": "openai/gpt-4o-mini", "api_key": "unused", "requires_key": False, "vision": True, "timeout": 28, "priority": 4},
     {"id": "arctic_node", "name": "Арктика • Qwen-32B", "url": _U_OVH, "model": "Qwen2.5-Coder-32B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 5},
     {"id": "antarctica_node", "name": "Антарктида • Llama-70B", "url": _U_OVH, "model": "Meta-Llama-3_3-70B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 6},
     {"id": "iceland_node", "name": "Исландия • Mistral", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 7},
@@ -974,8 +972,14 @@ class SkyDaTApp(App):
             "messages": msgs,
             "temperature": 0.4 if has_image else 0.7,
         }
+        if pid in ("pollinations_free", "llm7_vision", "tibet_qwen", "india_deepseek"):
+            raise RuntimeError("Шлюз отключён")
         r = self._call_endpoint(url, key, payload, timeout=timeout)
-        r.raise_for_status()
+        body = (r.text or "").strip()
+        if r.status_code == 404:
+            raise RuntimeError("Эндпоинт 404 (пропуск)")
+        if r.status_code >= 400 or not body or body == "OK" or not body.startswith("{"):
+            raise RuntimeError(f"HTTP {r.status_code}: {body[:120] or 'пустой ответ'}")
         raw_reply = self._extract_reply(r.json())
         cleaned = clean_text(raw_reply or "").strip()
         if not cleaned:

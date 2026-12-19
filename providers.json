@@ -1,44 +1,41 @@
 {
-  "version": 1,
-  "updated": "2026-12-19",
+  "version": 3,
   "providers": [
     {
-      "id": "pollinations",
-      "name": "Pollinations (OpenAI)",
-      "url": "https://gen.pollinations.ai/v1/chat/completions",
-      "model": "openai",
+      "id": "groq_vision",
+      "name": "Groq Qwen-3.8 Vision (Ключ gsk)",
+      "url": "https://api.groq.com/openai/v1/chat/completions",
+      "model": "qwen/qwen3.8-27b",
       "api_key": "",
+      "api_key_rev64": "",
       "requires_key": true,
-      "priority": 1
-    },
-    {
-      "id": "openrouter_free",
-      "name": "OpenRouter (Llama 70B Free)",
-      "url": "https://openrouter.ai/api/v1/chat/completions",
-      "model": "meta-llama/llama-3.3-70b-instruct:free",
-      "api_key": "",
-      "requires_key": true,
-      "priority": 2
+      "vision": true,
+      "timeout": 28,
+      "priority": 0
     },
     {
       "id": "groq_free",
-      "name": "Groq (Llama 3.3 70B)",
+      "name": "Groq GPT-OSS-120B (Ключ gsk)",
       "url": "https://api.groq.com/openai/v1/chat/completions",
-      "model": "llama-3.3-70b-versatile",
+      "model": "openai/gpt-oss-120b",
       "api_key": "",
+      "api_key_rev64": "",
       "requires_key": true,
-      "priority": 3,
-      "api_key_rev64": "dVdvWk5PeGNCQlR5TkJQRHNtNGRkcXhBWUYzYnlkR1d2Q0VEdzdGSXROZVpZSDdMNnlzZF9rc2c="
+      "vision": false,
+      "timeout": 25,
+      "priority": 1
     },
     {
-      "id": "horde_volunteers",
-      "name": "AI Horde (Волонтёры без ключа)",
-      "url": "https://oai.aihorde.net/v1/chat/completions",
-      "models_url": "https://oai.aihorde.net/v1/models",
-      "model": "auto",
-      "api_key": "0000000000",
-      "requires_key": false,
-      "priority": 10
+      "id": "github_gpt4o",
+      "name": "GitHub GPT-4o-mini (Ключ ghp)",
+      "url": "https://models.github.ai/inference/chat/completions",
+      "model": "openai/gpt-4o-mini",
+      "api_key": "",
+      "api_key_rev64": "",
+      "requires_key": true,
+      "vision": true,
+      "timeout": 28,
+      "priority": 2
     }
   ]
 }
