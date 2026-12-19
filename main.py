@@ -35,10 +35,8 @@ Window.softinput_mode = "below_target"
 
 # ==============================================================================
 # СЮДА ВПИШИ СВОИ ДВА КЛЮЧА ПЕРЕД КОМПИЛЯЦИЕЙ APK:
-# Вставь хвост ключа во вторые кавычки (разделение на 2 части защищает токен
-# от автоблокировки сканером GitHub при отправке репозитория):
-KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")  # Сюда хвост ключа GitHub (gho_... или ghp_...)
-KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")    # Сюда хвост ключа Groq (gsk_...)
+KEY_1_GITHUB = ("ghp_", "")  # Вставь хвост ключа GitHub во вторые кавычки
+KEY_2_GROQ = ("gsk_", "")    # Вставь хвост ключа Groq во вторые кавычки
 # ==============================================================================
 
 _K1 = (KEY_1_GITHUB[0] + KEY_1_GITHUB[1]).strip()
@@ -68,6 +66,18 @@ SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
 
 BUILTIN_PROVIDERS = [
     {
+        "id": "groq_vision",
+        "name": "Groq Vision (Llama-4 Scout)",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+        "api_key": _K2,
+        "requires_key": True,
+        "vision": True,
+        "vision_only": True,
+        "timeout": 25,
+        "priority": 0,
+    },
+    {
         "id": "groq_free",
         "name": "Groq Llama-70B (Ключ gsk)",
         "url": "https://api.groq.com/openai/v1/chat/completions",
@@ -80,7 +90,7 @@ BUILTIN_PROVIDERS = [
     },
     {
         "id": "github_gpt4o",
-        "name": "GitHub GPT-4o-mini (Ключ gho)",
+        "name": "GitHub GPT-4o-mini (Ключ ghp)",
         "url": "https://models.inference.ai.azure.com/chat/completions",
         "model": "gpt-4o-mini",
         "api_key": _K1,
@@ -91,14 +101,25 @@ BUILTIN_PROVIDERS = [
     },
     {
         "id": "pollinations_free",
-        "name": "Pollinations (Свободный)",
+        "name": "Pollinations Vision (Свободный)",
         "url": "https://text.pollinations.ai/openai",
         "model": "openai",
         "api_key": "dummy",
         "requires_key": False,
         "vision": True,
-        "timeout": 22,
+        "timeout": 24,
         "priority": 3,
+    },
+    {
+        "id": "llm7_vision",
+        "name": "LLM7 Vision (Свободный)",
+        "url": "https://api.llm7.io/v1/chat/completions",
+        "model": "gpt-4o-mini",
+        "api_key": "unused",
+        "requires_key": False,
+        "vision": True,
+        "timeout": 24,
+        "priority": 4,
     },
     {
         "id": "kilo_free",
@@ -106,17 +127,6 @@ BUILTIN_PROVIDERS = [
         "url": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
         "model": "kilo-auto/free",
         "api_key": "",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 22,
-        "priority": 4,
-    },
-    {
-        "id": "llm7_free",
-        "name": "LLM7 Smart (Свободный)",
-        "url": "https://api.llm7.io/v1/chat/completions",
-        "model": "default",
-        "api_key": "unused",
         "requires_key": False,
         "vision": False,
         "timeout": 22,
@@ -161,7 +171,7 @@ BUILTIN_PROVIDERS = [
 DEFAULT_CFG = {
     "selected_provider": "auto",
     "user_keys": {
-        k: v for k, v in (("groq_free", _K2), ("github_gpt4o", _K1)) if v
+        k: v for k, v in (("groq_free", _K2), ("groq_vision", _K2), ("github_gpt4o", _K1)) if v
     },
     "providers_url": GITHUB_PROVIDERS_URL,
     "system_prompt": (
@@ -196,8 +206,11 @@ def load_config():
                 cfg["user_keys"] = {}
             if _K1 and not cfg["user_keys"].get("github_gpt4o"):
                 cfg["user_keys"]["github_gpt4o"] = _K1
-            if _K2 and not cfg["user_keys"].get("groq_free"):
-                cfg["user_keys"]["groq_free"] = _K2
+            if _K2:
+                if not cfg["user_keys"].get("groq_free"):
+                    cfg["user_keys"]["groq_free"] = _K2
+                if not cfg["user_keys"].get("groq_vision"):
+                    cfg["user_keys"]["groq_vision"] = _K2
             return cfg
     except Exception:
         pass
@@ -229,7 +242,6 @@ def load_providers():
                         if not pid:
                             continue
                         if pid in by_id:
-                            # Сохраняем приоритет и таймаут из встроенных, но подхватываем ключ из providers.json
                             if item.get("api_key_rev64"):
                                 by_id[pid]["api_key_rev64"] = item["api_key_rev64"]
                             if item.get("api_key"):
@@ -240,6 +252,31 @@ def load_providers():
         except Exception:
             pass
     return sorted(by_id.values(), key=lambda x: x.get("priority", 50))
+
+
+def _compress_image_to_data_url(path, max_side=1280, quality=82):
+    try:
+        from PIL import Image as PILImage
+        import io
+        im = PILImage.open(path)
+        if im.mode not in ("RGB", "L"):
+            im = im.convert("RGB")
+        elif im.mode == "L":
+            im = im.convert("RGB")
+        w, h = im.size
+        if max(w, h) > max_side:
+            scale = max_side / float(max(w, h))
+            im = im.resize((max(1, int(w * scale)), max(1, int(h * scale))), PILImage.LANCZOS)
+        buf = io.BytesIO()
+        im.save(buf, format="JPEG", quality=quality, optimize=True)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{b64}"
+    except Exception:
+        with open(path, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode("ascii")
+        ext = os.path.splitext(path)[1].lower()
+        mime = "image/png" if ext == ".png" else "image/jpeg"
+        return f"data:{mime};base64,{b64}"
 
 
 class BorderFrame(BoxLayout):
@@ -444,7 +481,7 @@ class SkyDaTApp(App):
         cur_name = self._get_selected_label()
         welcome_txt = (
             "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
-            f"• Режим ИИ: {cur_name} (быстрые умные модели без задержек; свои ключи — в «ИИ / Ключ»).\n"
+            f"• Режим ИИ: {cur_name} (распознаёт фото и скриншоты; свои ключи — в «ИИ / Ключ»).\n"
             "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом."
         )
         self.add_msg("Система", welcome_txt, is_ai=False)
@@ -453,7 +490,7 @@ class SkyDaTApp(App):
     def _get_selected_label(self):
         sel = self.cfg.get("selected_provider", "auto")
         if sel == "auto":
-            return "Авто-ротатор (Быстрые + Личные ключи)"
+            return "Авто-ротатор (Зрение + Быстрые ИИ)"
         for p in self.providers:
             if p.get("id") == sel:
                 return p.get("name", sel)
@@ -466,7 +503,7 @@ class SkyDaTApp(App):
             ("auto", "Авто-ИИ"),
             ("groq_free", "Groq-70B"),
             ("github_gpt4o", "GPT-4o"),
-            ("kilo_free", "Kilo-Free"),
+            ("pollinations_free", "Vision"),
             ("ovh_llama", "Llama-70B"),
         ]
         for pid, short_title in choices:
@@ -683,7 +720,7 @@ class SkyDaTApp(App):
         pop = Popup(title="Выбор ИИ и личные ключи", content=root_box, size_hint=(0.95, 0.84))
 
         info = Label(
-            text="Авто-ротатор сначала использует твои ключи (Groq gsk / GitHub gho), а если они не заданы или закончились — мгновенно подключает свободные шлюзы без ключей:",
+            text="Для фото и скриншотов Авто-ротатор автоматически выбирает модели со зрением (Groq Vision / GPT-4o / Pollinations):",
             font_name=FONT_FILE,
             font_size=dp(12),
             color=INK_LIGHT,
@@ -697,7 +734,7 @@ class SkyDaTApp(App):
 
         sel_id = self.cfg.get("selected_provider", "auto")
         btn_auto = InstantButton(
-            text=("✓ " if sel_id == "auto" else "") + "Авто-ротатор (Быстрый умный перебор)",
+            text=("✓ " if sel_id == "auto" else "") + "Авто-ротатор (Зрение + Быстрые ИИ)",
             font_name=FONT_FILE,
             font_size=dp(12.5),
             bold=(sel_id == "auto"),
@@ -713,7 +750,7 @@ class SkyDaTApp(App):
         ukeys = self.cfg.get("user_keys", {})
 
         for p in self.providers:
-            if p.get("id") == "horde_volunteers":
+            if p.get("id") in ("horde_volunteers", "groq_vision"):
                 continue
             pid = p.get("id", "")
             pname = p.get("name", pid)
@@ -757,7 +794,10 @@ class SkyDaTApp(App):
 
         def _save_all(*a):
             for pid, widget in key_inputs.items():
-                self.cfg["user_keys"][pid] = widget.text.strip()
+                val = widget.text.strip()
+                self.cfg["user_keys"][pid] = val
+                if pid == "groq_free":
+                    self.cfg["user_keys"]["groq_vision"] = val
             save_config(self.cfg)
             self.add_msg("Система", "Личные ключи сохранены ✦", is_ai=False)
             pop.dismiss()
@@ -806,16 +846,16 @@ class SkyDaTApp(App):
         user_content = []
         if raw:
             user_content.append({"type": "text", "text": raw})
+        elif self.attached_file:
+            user_content.append({"type": "text", "text": "Внимательно рассмотри приложенное изображение и подробно опиши, что на нём, ответив на суть вопроса."})
 
         if self.attached_file and os.path.exists(self.attached_file):
             fname = os.path.basename(self.attached_file)
             ext = os.path.splitext(fname)[1].lower()
-            if ext in (".png", ".jpg", ".jpeg", ".webp", ".gif"):
+            if ext in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"):
                 try:
-                    with open(self.attached_file, "rb") as f:
-                        b64 = base64.b64encode(f.read()).decode("ascii")
-                    mime = "image/png" if ext == ".png" else "image/jpeg"
-                    user_content.append({"type": "image_url", "image_url": {"url": f"data:{mime};base64,{b64}"}})
+                    data_url = _compress_image_to_data_url(self.attached_file)
+                    user_content.append({"type": "image_url", "image_url": {"url": data_url}})
                     display_msg = (display_msg + f"\n[Изображение: {fname}]").strip()
                 except Exception as e:
                     display_msg = (display_msg + f"\n[Ошибка фото: {e}]").strip()
@@ -834,10 +874,19 @@ class SkyDaTApp(App):
         self.btn_send.disabled = True
         threading.Thread(target=self._worker, daemon=True).start()
 
+    def _has_image_in_recent_history(self, msgs):
+        for m in msgs:
+            c = m.get("content")
+            if isinstance(c, list):
+                for item in c:
+                    if isinstance(item, dict) and item.get("type") == "image_url":
+                        return True
+        return False
+
     def _call_endpoint(self, url, api_key, payload, timeout=25):
         headers = {
             "Content-Type": "application/json",
-            "Client-Agent": "SkyDaT:1.5:Brahmadev",
+            "Client-Agent": "SkyDaT:1.6:Brahmadev",
             "HTTP-Referer": "https://github.com/Brahmadev-svg/SkyDaT",
             "X-Title": "SkyDaT",
         }
@@ -893,20 +942,28 @@ class SkyDaTApp(App):
             pass
         return "aphrodite/llama-3.3-70b-instruct"
 
-    def _query_one_provider(self, prov):
+    def _query_one_provider(self, prov, has_image=False):
         pid = prov.get("id", "")
         url = prov.get("url", "").strip()
         ukeys = self.cfg.get("user_keys", {})
         raw_r64 = prov.get("api_key_rev64", "").strip()
         shared_k = base64.b64decode(raw_r64).decode("utf-8")[::-1] if raw_r64 else prov.get("api_key", "")
-        emb_k = _K1 if pid == "github_gpt4o" else (_K2 if pid in ("groq_free", "groq_key") else "")
-        key = (ukeys.get(pid) or emb_k or shared_k or "").strip()
+        emb_k = _K1 if pid == "github_gpt4o" else (_K2 if pid in ("groq_free", "groq_key", "groq_vision") else "")
+        key = (ukeys.get(pid) or (ukeys.get("groq_free") if pid == "groq_vision" else "") or emb_k or shared_k or "").strip()
 
         if prov.get("requires_key", True) and not key:
             raise RuntimeError("Ключ не задан")
 
+        # Если прикреплено изображение — пропускаем текстовые модели без vision!
+        if has_image and not prov.get("vision", False):
+            raise RuntimeError("Модель не поддерживает распознавание изображений")
+
+        # Если изображения нет — пропускаем vision_only модель, чтобы работать через быструю 70B
+        if not has_image and prov.get("vision_only", False):
+            raise RuntimeError("Модель только для изображений")
+
         model = prov.get("model", "openai")
-        msgs = self.history[-14:] if prov.get("vision", False) else self._flatten_messages(self.history[-14:])
+        msgs = self.history[-10:] if has_image else self._flatten_messages(self.history[-14:])
         timeout = prov.get("timeout", 24)
 
         if pid == "horde_volunteers" or "aihorde.net" in url:
@@ -934,6 +991,8 @@ class SkyDaTApp(App):
         try:
             sel = self.cfg.get("selected_provider", "auto")
             ordered = sorted(self.providers, key=lambda x: x.get("priority", 50))
+            has_image = self._has_image_in_recent_history(self.history[-4:])
+
             if sel != "auto":
                 chosen = [p for p in ordered if p.get("id") == sel]
                 rest = [p for p in ordered if p.get("id") != sel]
@@ -947,7 +1006,7 @@ class SkyDaTApp(App):
 
             for prov in candidates:
                 try:
-                    reply_clean = self._query_one_provider(prov)
+                    reply_clean = self._query_one_provider(prov, has_image=has_image)
                     used_name = prov.get("name", prov.get("id", "ИИ"))
                     break
                 except Exception as e:
