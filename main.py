@@ -1,5 +1,4 @@
 import os, json, threading, base64, time
-from datetime import datetime
 from kivy.config import Config
 Config.set("kivy", "keyboard_mode", "system")
 
@@ -44,21 +43,63 @@ GOLD = (0.78, 0.56, 0.18, 1)
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 WORK_DIR = "/storage/emulated/0/Documents/interdat" if platform == "android" else os.path.join(os.path.expanduser("~"), "interdat")
 CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
+PROVIDERS_LOCAL_PATH = os.path.join(WORK_DIR, "providers.json")
+PROVIDERS_BUNDLED_PATH = os.path.join(APP_DIR, "providers.json")
+GITHUB_PROVIDERS_URL = "https://raw.githubusercontent.com/Brahmadev-svg/SkyDaT/main/providers.json"
 CACHE_DIR = os.path.join(APP_DIR, "picked_cache")
 BORDER_PATH = os.path.join(APP_DIR, "border.png")
 SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
 
+BUILTIN_PROVIDERS = [
+    {
+        "id": "pollinations",
+        "name": "Pollinations (OpenAI)",
+        "url": "https://gen.pollinations.ai/v1/chat/completions",
+        "model": "openai",
+        "api_key": "",
+        "requires_key": True,
+        "priority": 1,
+    },
+    {
+        "id": "openrouter_free",
+        "name": "OpenRouter (Llama 70B Free)",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "model": "meta-llama/llama-3.3-70b-instruct:free",
+        "api_key": "",
+        "requires_key": True,
+        "priority": 2,
+    },
+    {
+        "id": "groq_free",
+        "name": "Groq (Llama 3.3 70B)",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "model": "llama-3.3-70b-versatile",
+        "api_key": "",
+        "requires_key": True,
+        "priority": 3,
+    },
+    {
+        "id": "horde_volunteers",
+        "name": "AI Horde (Волонтёры без ключа)",
+        "url": "https://oai.aihorde.net/v1/chat/completions",
+        "models_url": "https://oai.aihorde.net/v1/models",
+        "model": "auto",
+        "api_key": "0000000000",
+        "requires_key": False,
+        "priority": 10,
+    },
+]
+
 DEFAULT_CFG = {
-    "api_url": "https://gen.pollinations.ai/v1/chat/completions",
+    "selected_provider": "auto",
+    "user_keys": {},
     "api_key": "",
     "model": "openai",
-    "horde_url": "https://oai.aihorde.net/v1/chat/completions",
-    "horde_models_url": "https://oai.aihorde.net/v1/models",
-    "horde_key": "0000000000",
+    "providers_url": GITHUB_PROVIDERS_URL,
     "system_prompt": (
         "Ты — живой, мудрый и доброжелательный собеседник по имени АС (Абсолютное Сознание) "
         "в приложении SkyDaT, созданном ДживанМукта Брахмадевом. "
-        "Отвечай по делу, глубоко, но простым и ясным человеческим языком. "
+        "Отвечай по делу, глубоко, точно и простым человеческим языком. "
         "В русском тексте всегда используй букву «ё». "
         "Не используй цветные эмодзи — вместо них при необходимости ставь символы: "
         "☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ ☸ Ѣ ѣ."
@@ -83,6 +124,10 @@ def load_config():
                 data = json.load(f)
             cfg = dict(DEFAULT_CFG)
             cfg.update({k: v for k, v in data.items() if v is not None})
+            if not isinstance(cfg.get("user_keys"), dict):
+                cfg["user_keys"] = {}
+            if cfg.get("api_key") and not cfg["user_keys"].get("pollinations"):
+                cfg["user_keys"]["pollinations"] = cfg["api_key"]
             return cfg
     except Exception:
         pass
@@ -97,6 +142,20 @@ def save_config(cfg):
         return True
     except Exception:
         return False
+
+
+def load_providers():
+    for path in (PROVIDERS_LOCAL_PATH, PROVIDERS_BUNDLED_PATH):
+        try:
+            if os.path.exists(path):
+                with open(path, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                plist = data.get("providers", [])
+                if isinstance(plist, list) and plist:
+                    return plist
+        except Exception:
+            pass
+    return [dict(p) for p in BUILTIN_PROVIDERS]
 
 
 class BorderFrame(BoxLayout):
@@ -203,6 +262,7 @@ class SkyDaTApp(App):
     def build(self):
         self.title = "SkyDaT — Живой Чат с ИИ"
         self.cfg = load_config()
+        self.providers = load_providers()
         self.history = [{"role": "system", "content": self.cfg["system_prompt"]}]
         self.attached_file = None
         self.drawer_open = False
@@ -215,22 +275,22 @@ class SkyDaTApp(App):
             self.hdr_bg = RoundedRectangle(pos=hdr.pos, size=hdr.size, radius=[dp(10)])
         hdr.bind(pos=lambda w, v: setattr(self.hdr_bg, "pos", v), size=lambda w, v: setattr(self.hdr_bg, "size", v))
 
-        btn_reset = InstantButton(text="СБРОС", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1), size_hint_x=0.19)
+        btn_reset = InstantButton(text="СБРОС", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1), size_hint_x=0.18)
         btn_reset.bind(on_release=lambda *a: self.reset_chat())
 
-        btn_file = InstantButton(text="+Файл", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.76, 0.48, 0.16, 1), size_hint_x=0.19)
+        btn_file = InstantButton(text="+Файл", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.76, 0.48, 0.16, 1), size_hint_x=0.18)
         btn_file.bind(on_release=lambda *a: self.pick_file())
 
-        btn_paste = InstantButton(text="Вставить", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.45, 0.25, 0.18, 1), size_hint_x=0.22)
+        btn_paste = InstantButton(text="Вставить", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.45, 0.25, 0.18, 1), size_hint_x=0.21)
         btn_paste.bind(on_release=lambda *a: self.paste_clip())
 
-        btn_key = InstantButton(text="Ключ", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.20, 0.42, 0.55, 1), size_hint_x=0.19)
-        btn_key.bind(on_release=lambda *a: self.show_key_dialog())
+        btn_ai = InstantButton(text="ИИ / Ключ", font_name=FONT_FILE, font_size=dp(11), bold=True, color=INK_LIGHT, bg_color=(0.20, 0.42, 0.55, 1), size_hint_x=0.23)
+        btn_ai.bind(on_release=lambda *a: self.show_ai_dialog())
 
-        btn_about = InstantButton(text="Автор", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.36, 0.18, 0.44, 1), size_hint_x=0.21)
+        btn_about = InstantButton(text="Автор", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.36, 0.18, 0.44, 1), size_hint_x=0.20)
         btn_about.bind(on_release=lambda *a: self.show_about())
 
-        for b in (btn_reset, btn_file, btn_paste, btn_key, btn_about):
+        for b in (btn_reset, btn_file, btn_paste, btn_ai, btn_about):
             hdr.add_widget(b)
         root.add_widget(hdr)
 
@@ -282,24 +342,80 @@ class SkyDaTApp(App):
         inp_bar.add_widget(self.btn_send)
         root.add_widget(inp_bar)
 
-        self.drawer = build_symbol_drawer(self.entry)
+        # Выдвижная панель: сверху быстрый переключатель ИИ-модели, снизу 3 вкладки символов
+        self.drawer = BoxLayout(orientation="vertical", size_hint_y=None, height=0, opacity=0, disabled=True, spacing=dp(4))
+        self.model_strip = BoxLayout(size_hint_y=None, height=dp(32), spacing=dp(4))
+        self.sym_drawer = build_symbol_drawer(self.entry)
+        self.sym_drawer.size_hint_y = 1
+        self.sym_drawer.height = dp(164)
+        self.sym_drawer.opacity = 1
+        self.sym_drawer.disabled = False
+        self.drawer.add_widget(self.model_strip)
+        self.drawer.add_widget(self.sym_drawer)
+        self._rebuild_model_strip()
+
         self.root_box = root
 
-        mode_note = (
-            "Активен личный ключ Pollinations (резерв: сеть волонтёров AI Horde)."
-            if self.cfg.get("api_key", "").strip()
-            else "Активна свободная сеть волонтёров AI Horde (без регистрации и сроков; свой ключ Pollinations можно задать кнопкой «Ключ»)."
-        )
+        # Тихо подгружаем свежий providers.json с GitHub в фоне
+        threading.Thread(target=self._sync_providers_bg, daemon=True).start()
 
+        cur_name = self._get_selected_label()
         self.add_msg(
             "Система",
             "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
-            "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом.\n"
-            "• Выдели пальцем любой фрагмент ответа и нажми Копировать.\n"
-            + mode_note,
+            f"• Режим ИИ: {cur_name} (переключить можно в «ИИ / Ключ» или в верхней строке Ѣ☀).\n"
+            "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом.",
             is_ai=False,
         )
         return root
+
+    def _get_selected_label(self):
+        sel = self.cfg.get("selected_provider", "auto")
+        if sel == "auto":
+            return "Авто-ротатор (Умный выбор)"
+        for p in self.providers:
+            if p.get("id") == sel:
+                return p.get("name", sel)
+        return sel
+
+    def _rebuild_model_strip(self):
+        self.model_strip.clear_widgets()
+        sel = self.cfg.get("selected_provider", "auto")
+        choices = [("auto", "Авто-ИИ")] + [(p["id"], p["name"].split("(")[0].strip()) for p in self.providers]
+        for pid, short_title in choices[:5]:
+            active = (pid == sel)
+            bg = (0.24, 0.52, 0.34, 1) if active else (0.35, 0.25, 0.20, 1)
+            btn = InstantButton(text=short_title, font_name=FONT_FILE, font_size=dp(10.5), bold=active, color=INK_LIGHT, bg_color=bg)
+            btn.bind(on_release=lambda *a, x=pid: self._select_provider(x))
+            self.model_strip.add_widget(btn)
+
+    def _select_provider(self, pid):
+        self.cfg["selected_provider"] = pid
+        save_config(self.cfg)
+        self._rebuild_model_strip()
+        self.add_msg("Система", f"Выбран режим: {self._get_selected_label()} ✦", is_ai=False)
+
+    def _sync_providers_bg(self, notify=False):
+        url = self.cfg.get("providers_url", GITHUB_PROVIDERS_URL).strip()
+        if not url:
+            return
+        try:
+            r = requests.get(url, timeout=12, verify=certifi.where())
+            if r.status_code == 200:
+                data = r.json()
+                plist = data.get("providers", [])
+                if isinstance(plist, list) and plist:
+                    os.makedirs(WORK_DIR, exist_ok=True)
+                    with open(PROVIDERS_LOCAL_PATH, "w", encoding="utf-8") as f:
+                        json.dump(data, f, ensure_ascii=False, indent=2)
+                    self.providers = plist
+                    Clock.schedule_once(lambda dt: self._rebuild_model_strip())
+                    if notify:
+                        Clock.schedule_once(lambda dt: self.add_msg("Система", f"Список ИИ обновлён с GitHub ({len(plist)} серв.) ✦", is_ai=False))
+                    return
+        except Exception as e:
+            if notify:
+                Clock.schedule_once(lambda dt: self.add_msg("Система", f"Не удалось обновить список с GitHub: {e}", is_ai=False))
 
     def _upd_inp_bar(self, w, *args):
         self.ib_bg.pos = w.pos
@@ -318,7 +434,7 @@ class SkyDaTApp(App):
                 self.root_box.remove_widget(self.drawer)
             self.drawer_open = False
         else:
-            self.drawer.height = dp(172)
+            self.drawer.height = dp(200)
             self.drawer.opacity = 1
             self.drawer.disabled = False
             if not self.drawer.parent:
@@ -472,50 +588,95 @@ class SkyDaTApp(App):
         self.chat_box.add_widget(card)
         Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.08)
 
-    def show_key_dialog(self):
-        box = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
-        lbl = Label(
-            text="По умолчанию работает свободная сеть волонтёров AI Horde (без ключей и сроков). При желании укажи ключ Pollinations (sk_... / pk_...):",
+    def show_ai_dialog(self):
+        box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(10))
+        pop = Popup(title="Выбор ИИ и личные ключи", content=box, size_hint=(0.95, 0.78))
+
+        info = Label(
+            text="Выбери сервер ИИ (Авто-ротатор сам перебирает рабочие облака и бесплатные шлюзы):",
             font_name=FONT_FILE,
-            font_size=dp(12.5),
+            font_size=dp(12),
             color=INK_LIGHT,
             size_hint_y=None,
-            height=dp(60),
+            height=dp(38),
         )
-        lbl.bind(size=lambda w, v: setattr(w, "text_size", v))
-        key_inp = TextInput(
-            text=self.cfg.get("api_key", ""),
-            hint_text="Пусто = сеть волонтёров AI Horde",
+        info.bind(size=lambda w, v: setattr(w, "text_size", v))
+        box.add_widget(info)
+
+        sel_id = self.cfg.get("selected_provider", "auto")
+        btn_auto = InstantButton(
+            text=("✓ " if sel_id == "auto" else "") + "Авто-ротатор (Умный перебор всех ИИ)",
             font_name=FONT_FILE,
-            font_size=dp(14),
+            font_size=dp(12.5),
+            bold=(sel_id == "auto"),
+            color=INK_LIGHT,
+            bg_color=(0.24, 0.52, 0.34, 1) if sel_id == "auto" else (0.30, 0.30, 0.32, 1),
             size_hint_y=None,
-            height=dp(42),
-            multiline=False,
+            height=dp(36),
         )
-        row = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(8))
-        pop = Popup(title="Настройка шлюза / ключа", content=box, size_hint=(0.92, 0.46))
+        btn_auto.bind(on_release=lambda *a: (self._select_provider("auto"), pop.dismiss()))
+        box.add_widget(btn_auto)
 
-        b_save = InstantButton(text="Сохранить", font_name=FONT_FILE, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
-        b_cancel = InstantButton(text="Закрыть", font_name=FONT_FILE, font_size=dp(13), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
+        key_inputs = {}
+        ukeys = self.cfg.get("user_keys", {})
 
-        def _save_k(*a):
-            self.cfg["api_key"] = key_inp.text.strip()
-            save_config(self.cfg)
-            self.add_msg(
-                "Система",
-                "Ключ Pollinations сохранён (резерв: AI Horde) ✦" if self.cfg["api_key"] else "Включена свободная сеть волонтёров AI Horde ✦",
-                is_ai=False,
+        for p in self.providers:
+            pid = p.get("id", "")
+            pname = p.get("name", pid)
+            row = BoxLayout(size_hint_y=None, height=dp(38), spacing=dp(4))
+            is_sel = (sel_id == pid)
+            b_pick = InstantButton(
+                text=("✓ " if is_sel else "") + pname,
+                font_name=FONT_FILE,
+                font_size=dp(11.5),
+                bold=is_sel,
+                color=INK_LIGHT,
+                bg_color=(0.24, 0.52, 0.34, 1) if is_sel else (0.32, 0.24, 0.22, 1),
+                size_hint_x=0.56,
             )
+            b_pick.bind(on_release=lambda *a, x=pid: (self._select_provider(x), pop.dismiss()))
+            row.add_widget(b_pick)
+
+            if p.get("requires_key", True):
+                kinp = TextInput(
+                    text=ukeys.get(pid, ""),
+                    hint_text="Ключ (если есть)",
+                    font_name=FONT_FILE,
+                    font_size=dp(11.5),
+                    multiline=False,
+                    size_hint_x=0.44,
+                )
+                key_inputs[pid] = kinp
+                row.add_widget(kinp)
+            else:
+                lbl_free = Label(text="Без ключа", font_name=FONT_FILE, font_size=dp(11), color=(0.75, 0.92, 0.75, 1), size_hint_x=0.44)
+                row.add_widget(lbl_free)
+            box.add_widget(row)
+
+        actions = BoxLayout(size_hint_y=None, height=dp(40), spacing=dp(6))
+        b_save = InstantButton(text="Сохранить ключи", font_name=FONT_FILE, font_size=dp(12), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
+        b_sync = InstantButton(text="Обновить с GitHub", font_name=FONT_FILE, font_size=dp(12), bold=True, color=INK_LIGHT, bg_color=(0.20, 0.42, 0.55, 1))
+        b_close = InstantButton(text="Закрыть", font_name=FONT_FILE, font_size=dp(12), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
+
+        def _save_all(*a):
+            for pid, widget in key_inputs.items():
+                self.cfg["user_keys"][pid] = widget.text.strip()
+            self.cfg["api_key"] = self.cfg["user_keys"].get("pollinations", "")
+            save_config(self.cfg)
+            self.add_msg("Система", "Настройки ключей сохранены ✦", is_ai=False)
             pop.dismiss()
 
-        b_save.bind(on_release=_save_k)
-        b_cancel.bind(on_release=lambda *a: pop.dismiss())
-        row.add_widget(b_save)
-        row.add_widget(b_cancel)
+        def _sync_now(*a):
+            pop.dismiss()
+            threading.Thread(target=self._sync_providers_bg, args=(True,), daemon=True).start()
 
-        box.add_widget(lbl)
-        box.add_widget(key_inp)
-        box.add_widget(row)
+        b_save.bind(on_release=_save_all)
+        b_sync.bind(on_release=_sync_now)
+        b_close.bind(on_release=lambda *a: pop.dismiss())
+        actions.add_widget(b_save)
+        actions.add_widget(b_sync)
+        actions.add_widget(b_close)
+        box.add_widget(actions)
         pop.open()
 
     def show_about(self):
@@ -577,27 +738,28 @@ class SkyDaTApp(App):
         self.btn_send.disabled = True
         threading.Thread(target=self._worker, daemon=True).start()
 
-    def _call_endpoint(self, url, api_key, payload, timeout=75):
+    def _call_endpoint(self, url, api_key, payload, timeout=65):
         headers = {
             "Content-Type": "application/json",
-            "Client-Agent": "SkyDaT:1.0:Brahmadev",
+            "Client-Agent": "SkyDaT:1.1:Brahmadev",
+            "HTTP-Referer": "https://github.com/Brahmadev-svg/SkyDaT",
+            "X-Title": "SkyDaT",
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         last_err = None
         for attempt in range(2):
             try:
-                r = requests.post(url, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
-                return r
+                return requests.post(url, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
             except requests.exceptions.SSLError as e:
                 last_err = e
-                time.sleep(0.8)
+                time.sleep(0.7)
             except Exception as e:
                 last_err = e
                 break
         raise last_err
 
-    def _flatten_messages_for_horde(self, msgs):
+    def _flatten_messages(self, msgs):
         flat = []
         for m in msgs:
             role = m.get("role", "user")
@@ -616,62 +778,87 @@ class SkyDaTApp(App):
             flat.append({"role": role, "content": text})
         return flat
 
-    def _pick_horde_model(self):
-        models_url = self.cfg.get("horde_models_url", DEFAULT_CFG["horde_models_url"]).strip()
+    def _pick_smart_horde_model(self, models_url):
         try:
-            r = requests.get(models_url, timeout=12, verify=certifi.where())
+            r = requests.get(models_url, timeout=10, verify=certifi.where())
             if r.status_code == 200:
                 items = r.json().get("data", [])
-                if items:
+                # Приоритет более крупным и умным моделям (70B / 32B / 27B / 24B / 12B)
+                for rank in ("70b", "72b", "32b", "27b", "24b", "nemo", "llama-3.3", "qwen2.5", "gemma-2", "mistral"):
                     for it in items:
                         mid = it.get("id", "")
-                        low = mid.lower()
-                        if any(k in low for k in ("llama", "qwen", "mistral", "gemma", "deepseek", "hermes")):
+                        if rank in mid.lower():
                             return mid
-                    return items[0].get("id", "aphrodite/llama-3.1-8b-instruct")
+                if items:
+                    return items[0].get("id", "aphrodite/llama-3.3-70b-instruct")
         except Exception:
             pass
-        return "aphrodite/llama-3.1-8b-instruct"
+        return "aphrodite/llama-3.3-70b-instruct"
 
-    def _query_horde(self):
-        horde_url = self.cfg.get("horde_url", DEFAULT_CFG["horde_url"]).strip()
-        horde_key = self.cfg.get("horde_key", "0000000000").strip() or "0000000000"
-        model_id = self._pick_horde_model()
+    def _query_one_provider(self, prov):
+        pid = prov.get("id", "")
+        url = prov.get("url", "").strip()
+        ukeys = self.cfg.get("user_keys", {})
+        key = (ukeys.get(pid) or prov.get("api_key") or "").strip()
+
+        if prov.get("requires_key", True) and not key:
+            raise RuntimeError("Нет ключа для этого шлюза")
+
+        model = prov.get("model", "openai")
+        msgs = self.history[-14:]
+        timeout = 65
+
+        if pid == "horde_volunteers" or "aihorde.net" in url:
+            if model == "auto":
+                model = self._pick_smart_horde_model(prov.get("models_url", "https://oai.aihorde.net/v1/models"))
+            msgs = self._flatten_messages(self.history[-10:])
+            timeout = 95
+            if not key:
+                key = "0000000000"
+
         payload = {
-            "model": model_id,
-            "messages": self._flatten_messages_for_horde(self.history[-12:]),
-            "max_tokens": 700,
+            "model": model,
+            "messages": msgs,
             "temperature": 0.7,
         }
-        r = self._call_endpoint(horde_url, horde_key, payload, timeout=110)
+        r = self._call_endpoint(url, key, payload, timeout=timeout)
         r.raise_for_status()
         data = r.json()
-        return data["choices"][0]["message"]["content"]
+        raw_reply = data["choices"][0]["message"]["content"]
+        cleaned = clean_text(raw_reply).strip()
+        if not cleaned:
+            raise RuntimeError("Пустой ответ от модели")
+        return cleaned
 
     def _worker(self):
         try:
-            api_key = self.cfg.get("api_key", "").strip()
-            primary_url = self.cfg.get("api_url", DEFAULT_CFG["api_url"]).strip()
-            reply = None
+            sel = self.cfg.get("selected_provider", "auto")
+            ordered = sorted(self.providers, key=lambda x: x.get("priority", 50))
+            if sel != "auto":
+                chosen = [p for p in ordered if p.get("id") == sel]
+                rest = [p for p in ordered if p.get("id") != sel]
+                candidates = chosen + rest
+            else:
+                candidates = ordered
 
-            if api_key:
+            reply_clean = None
+            used_name = ""
+            errors = []
+
+            for prov in candidates:
                 try:
-                    payload = {
-                        "model": self.cfg.get("model", "openai"),
-                        "messages": self.history[-16:],
-                    }
-                    r = self._call_endpoint(primary_url, api_key, payload, timeout=75)
-                    if r.status_code == 200:
-                        reply = r.json()["choices"][0]["message"]["content"]
-                except Exception:
-                    reply = None
+                    reply_clean = self._query_one_provider(prov)
+                    used_name = prov.get("name", prov.get("id", "ИИ"))
+                    break
+                except Exception as e:
+                    errors.append(f"{prov.get('name', prov.get('id'))}: {e}")
 
-            if not reply:
-                reply = self._query_horde()
+            if not reply_clean:
+                raise RuntimeError("Ни один сервер не ответил:\n" + "\n".join(errors[-3:]))
 
-            reply_clean = clean_text(reply)
             self.history.append({"role": "assistant", "content": reply_clean})
-            Clock.schedule_once(lambda dt: self.add_msg("АС", reply_clean, is_ai=True))
+            sender_tag = f"АС • {used_name.split('(')[0].strip()}"
+            Clock.schedule_once(lambda dt: self.add_msg(sender_tag, reply_clean, is_ai=True))
         except Exception as e:
             err_msg = f"[X] Ошибка связи: {e}"
             Clock.schedule_once(lambda dt: self.add_msg("Система", err_msg, is_ai=False))
