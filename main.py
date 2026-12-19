@@ -35,8 +35,8 @@ Window.softinput_mode = "below_target"
 
 # ==============================================================================
 # СЮДА ВПИШИ СВОИ ДВА КЛЮЧА ПЕРЕД КОМПИЛЯЦИЕЙ APK:
-KEY_1_GITHUB = ("ghp_", "")  # Вставь хвост ключа GitHub во вторые кавычки
-KEY_2_GROQ = ("gsk_", "")    # Вставь хвост ключа Groq во вторые кавычки
+KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")  # Вставь хвост ключа GitHub во вторые кавычки
+KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")    # Вставь хвост ключа Groq во вторые кавычки
 # ==============================================================================
 
 _K1 = (KEY_1_GITHUB[0] + KEY_1_GITHUB[1]).strip()
