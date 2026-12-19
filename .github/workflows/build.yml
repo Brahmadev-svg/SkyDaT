@@ -45,3 +45,12 @@ jobs:
           path: |
             bin/*.apk
             build.log
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: SkyDaT APK
+          files: bin/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
