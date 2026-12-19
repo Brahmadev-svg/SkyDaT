@@ -50,9 +50,11 @@ SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
 
 DEFAULT_CFG = {
     "api_url": "https://gen.pollinations.ai/v1/chat/completions",
-    "fallback_url": "https://text.pollinations.ai/openai",
     "api_key": "",
     "model": "openai",
+    "horde_url": "https://oai.aihorde.net/v1/chat/completions",
+    "horde_models_url": "https://oai.aihorde.net/v1/models",
+    "horde_key": "0000000000",
     "system_prompt": (
         "Ты — живой, мудрый и доброжелательный собеседник по имени АС (Абсолютное Сознание) "
         "в приложении SkyDaT, созданном ДживанМукта Брахмадевом. "
@@ -288,15 +290,18 @@ class SkyDaTApp(App):
         self.drawer = build_symbol_drawer(self.entry)
         self.root_box = root
 
-        key_hint = ""
-        if not self.cfg.get("api_key", "").strip():
-            key_hint = "\nРаботает через открытый резервный шлюз (свой API-ключ Pollinations можно указать кнопкой «Ключ»)."
+        mode_note = (
+            "Активен личный ключ Pollinations (резерв: сеть волонтёров AI Horde)."
+            if self.cfg.get("api_key", "").strip()
+            else "Активна свободная сеть волонтёров AI Horde (без регистрации и сроков; свой ключ Pollinations можно задать кнопкой «Ключ»)."
+        )
 
         self.add_msg(
             "Система",
             "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
             "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом.\n"
-            "• Выдели пальцем любой фрагмент ответа и нажми Копировать." + key_hint,
+            "• Выдели пальцем любой фрагмент ответа и нажми Копировать.\n"
+            + mode_note,
             is_ai=False,
         )
         return root
@@ -475,17 +480,17 @@ class SkyDaTApp(App):
     def show_key_dialog(self):
         box = BoxLayout(orientation="vertical", spacing=dp(8), padding=dp(10))
         lbl = Label(
-            text="Укажи свой API-ключ Pollinations (sk_...) или оставь пустым для работы через открытый резервный шлюз:",
+            text="По умолчанию работает свободная сеть волонтёров AI Horde (без ключей и сроков). При желании укажи ключ Pollinations (sk_... / pk_...):",
             font_name=FONT_FILE,
             font_size=dp(12.5),
             color=INK_LIGHT,
             size_hint_y=None,
-            height=dp(54),
+            height=dp(60),
         )
         lbl.bind(size=lambda w, v: setattr(w, "text_size", v))
         key_inp = TextInput(
             text=self.cfg.get("api_key", ""),
-            hint_text="sk_...",
+            hint_text="Пусто = сеть волонтёров AI Horde",
             font_name=FONT_FILE,
             font_size=dp(14),
             size_hint_y=None,
@@ -493,7 +498,7 @@ class SkyDaTApp(App):
             multiline=False,
         )
         row = BoxLayout(size_hint_y=None, height=dp(42), spacing=dp(8))
-        pop = Popup(title="Настройка ключа Pollinations", content=box, size_hint=(0.92, 0.44))
+        pop = Popup(title="Настройка шлюза / ключа", content=box, size_hint=(0.92, 0.46))
 
         b_save = InstantButton(text="Сохранить", font_name=FONT_FILE, font_size=dp(13), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1))
         b_cancel = InstantButton(text="Закрыть", font_name=FONT_FILE, font_size=dp(13), color=INK_LIGHT, bg_color=(0.55, 0.22, 0.20, 1))
@@ -503,7 +508,7 @@ class SkyDaTApp(App):
             save_config(self.cfg)
             self.add_msg(
                 "Система",
-                "Ключ сохранён в config.json ✦" if self.cfg["api_key"] else "Ключ очищен — активен открытый резервный шлюз.",
+                "Ключ Pollinations сохранён (резерв: AI Horde) ✦" if self.cfg["api_key"] else "Включена свободная сеть волонтёров AI Horde ✦",
                 is_ai=False,
             )
             pop.dismiss()
@@ -577,14 +582,17 @@ class SkyDaTApp(App):
         self.btn_send.disabled = True
         threading.Thread(target=self._worker, daemon=True).start()
 
-    def _call_endpoint(self, url, api_key, payload):
-        headers = {"Content-Type": "application/json"}
+    def _call_endpoint(self, url, api_key, payload, timeout=75):
+        headers = {
+            "Content-Type": "application/json",
+            "Client-Agent": "SkyDaT:1.0:Brahmadev",
+        }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         last_err = None
         for attempt in range(2):
             try:
-                r = requests.post(url, headers=headers, json=payload, timeout=75, verify=certifi.where())
+                r = requests.post(url, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
                 return r
             except requests.exceptions.SSLError as e:
                 last_err = e
@@ -594,36 +602,79 @@ class SkyDaTApp(App):
                 break
         raise last_err
 
+    def _flatten_messages_for_horde(self, msgs):
+        flat = []
+        for m in msgs:
+            role = m.get("role", "user")
+            content = m.get("content", "")
+            if isinstance(content, list):
+                parts = []
+                for item in content:
+                    if isinstance(item, dict):
+                        if item.get("type") == "text":
+                            parts.append(item.get("text", ""))
+                        elif item.get("type") == "image_url":
+                            parts.append("[Приложено изображение]")
+                text = "\n".join(p for p in parts if p).strip()
+            else:
+                text = str(content)
+            flat.append({"role": role, "content": text})
+        return flat
+
+    def _pick_horde_model(self):
+        models_url = self.cfg.get("horde_models_url", DEFAULT_CFG["horde_models_url"]).strip()
+        try:
+            r = requests.get(models_url, timeout=12, verify=certifi.where())
+            if r.status_code == 200:
+                items = r.json().get("data", [])
+                if items:
+                    # Выбираем первую активную модель (избегая узкоспециализированных, если есть универсальные)
+                    for it in items:
+                        mid = it.get("id", "")
+                        low = mid.lower()
+                        if any(k in low for k in ("llama", "qwen", "mistral", "gemma", "deepseek", "hermes")):
+                            return mid
+                    return items[0].get("id", "aphrodite/llama-3.1-8b-instruct")
+        except Exception:
+            pass
+        return "aphrodite/llama-3.1-8b-instruct"
+
+    def _query_horde(self):
+        horde_url = self.cfg.get("horde_url", DEFAULT_CFG["horde_url"]).strip()
+        horde_key = self.cfg.get("horde_key", "0000000000").strip() or "0000000000"
+        model_id = self._pick_horde_model()
+        payload = {
+            "model": model_id,
+            "messages": self._flatten_messages_for_horde(self.history[-12:]),
+            "max_tokens": 700,
+            "temperature": 0.7,
+        }
+        r = self._call_endpoint(horde_url, horde_key, payload, timeout=110)
+        r.raise_for_status()
+        data = r.json()
+        return data["choices"][0]["message"]["content"]
+
     def _worker(self):
         try:
             api_key = self.cfg.get("api_key", "").strip()
             primary_url = self.cfg.get("api_url", DEFAULT_CFG["api_url"]).strip()
-            fallback_url = self.cfg.get("fallback_url", DEFAULT_CFG["fallback_url"]).strip()
-            payload = {
-                "model": self.cfg.get("model", "openai"),
-                "messages": self.history[-16:],
-            }
+            reply = None
 
-            r = None
             if api_key:
-                r = self._call_endpoint(primary_url, api_key, payload)
-                if r.status_code in (401, 402, 403) and fallback_url:
-                    r = self._call_endpoint(fallback_url, "", payload)
-            else:
                 try:
-                    r = self._call_endpoint(fallback_url, "", payload)
-                    if r.status_code >= 400:
-                        r = self._call_endpoint(primary_url, "", payload)
+                    payload = {
+                        "model": self.cfg.get("model", "openai"),
+                        "messages": self.history[-16:],
+                    }
+                    r = self._call_endpoint(primary_url, api_key, payload, timeout=75)
+                    if r.status_code == 200:
+                        reply = r.json()["choices"][0]["message"]["content"]
                 except Exception:
-                    r = self._call_endpoint(primary_url, "", payload)
+                    reply = None
 
-            if r.status_code == 401:
-                raise RuntimeError(
-                    "Сервер запросил API-ключ (401). Нажми кнопку «Ключ» в верхней панели и вставь бесплатный ключ с enter.pollinations.ai."
-                )
-            r.raise_for_status()
-            data = r.json()
-            reply = data["choices"][0]["message"]["content"]
+            if not reply:
+                reply = self._query_horde()
+
             reply_clean = clean_text(reply)
             self.history.append({"role": "assistant", "content": reply_clean})
             Clock.schedule_once(lambda dt: self.add_msg("АС", reply_clean, is_ai=True))
