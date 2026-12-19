@@ -696,7 +696,6 @@ class SkyDaTApp(App):
                 if r.status_code in (401, 402, 403) and fallback_url:
                     r = self._call_endpoint(fallback_url, "", payload)
             else:
-                # Без API-ключа сразу идём на открытый шлюз, а если он недоступен — пробуем основной
                 try:
                     r = self._call_endpoint(fallback_url, "", payload)
                     if r.status_code >= 400:
