@@ -34,7 +34,8 @@ from ui_cards import (
 Window.softinput_mode = "below_target"
 
 # ==============================================================================
-# СЮДА ВПИШИ СВОИ ДВА КЛЮЧА ПЕРЕД КОМПИЛЯЦИЕЙ APK:
+# СЮДА ВПИШИ СВОИ КЛЮЧИ ПЕРЕД КОМПИЛЯЦИЕЙ APK (ИЛИ ОСТАВЬ ПУСТЫМИ — БУДУТ РАБОТАТЬ
+# СВОБОДНЫЕ ШЛЮЗЫ БЕЗ КЛЮЧЕЙ ПО ВСЕМУ МИРУ):
 KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")  # Вставь хвост ключа GitHub во вторые кавычки
 KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")    # Вставь хвост ключа Groq во вторые кавычки
 # ==============================================================================
@@ -74,7 +75,7 @@ BUILTIN_PROVIDERS = [
         "requires_key": True,
         "vision": True,
         "vision_only": True,
-        "timeout": 25,
+        "timeout": 26,
         "priority": 0,
     },
     {
@@ -96,12 +97,13 @@ BUILTIN_PROVIDERS = [
         "api_key": _K1,
         "requires_key": True,
         "vision": True,
-        "timeout": 25,
+        "timeout": 26,
         "priority": 2,
     },
+    # --- ГЕО-ПОЯС СВОБОДНЫХ УЗЛОВ БЕЗ КЛЮЧЕЙ (АРХИПЕЛАГИ / ПОЛЮСА / КОНТИНЕНТЫ) ---
     {
         "id": "pollinations_free",
-        "name": "Pollinations Vision (Свободный)",
+        "name": "Глобальный Узел • Зрение + Чат (Свободный)",
         "url": "https://text.pollinations.ai/openai",
         "model": "openai",
         "api_key": "dummy",
@@ -111,52 +113,96 @@ BUILTIN_PROVIDERS = [
         "priority": 3,
     },
     {
-        "id": "llm7_vision",
-        "name": "LLM7 Vision (Свободный)",
-        "url": "https://api.llm7.io/v1/chat/completions",
-        "model": "gpt-4o-mini",
-        "api_key": "unused",
-        "requires_key": False,
-        "vision": True,
-        "timeout": 24,
-        "priority": 4,
-    },
-    {
-        "id": "kilo_free",
-        "name": "Kilo Auto (Свободный)",
-        "url": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
-        "model": "kilo-auto/free",
-        "api_key": "",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 22,
-        "priority": 5,
-    },
-    {
-        "id": "ovh_llama",
-        "name": "OVH Llama-70B (Свободный)",
-        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-        "model": "Meta-Llama-3_3-70B-Instruct",
-        "api_key": "",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 24,
-        "priority": 6,
-    },
-    {
-        "id": "ovh_qwen",
-        "name": "OVH Qwen-32B (Свободный)",
+        "id": "arctic_node",
+        "name": "Арктика • Северный Полюс Qwen-32B (Свободный)",
         "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
         "model": "Qwen2.5-Coder-32B-Instruct",
         "api_key": "",
         "requires_key": False,
         "vision": False,
         "timeout": 24,
+        "priority": 4,
+    },
+    {
+        "id": "antarctica_node",
+        "name": "Антарктида • Южный Полюс Llama-70B (Свободный)",
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+        "model": "Meta-Llama-3_3-70B-Instruct",
+        "api_key": "",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 24,
+        "priority": 5,
+    },
+    {
+        "id": "iceland_node",
+        "name": "Исландия • Северная Атлантика Mistral (Свободный)",
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+        "model": "Mistral-Nemo-Instruct-2407",
+        "api_key": "",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 22,
+        "priority": 6,
+    },
+    {
+        "id": "tibet_qwen",
+        "name": "Тибет • Высокогорье Qwen-2.5 (Свободный)",
+        "url": "https://text.pollinations.ai/openai",
+        "model": "qwen-coder",
+        "api_key": "dummy",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 22,
         "priority": 7,
     },
     {
+        "id": "india_deepseek",
+        "name": "Индия • Индостан DeepSeek-R1 (Свободный)",
+        "url": "https://api.llm7.io/v1/chat/completions",
+        "model": "deepseek-r1",
+        "api_key": "unused",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 25,
+        "priority": 8,
+    },
+    {
+        "id": "bulgaria_mistral",
+        "name": "Болгария • Балканы / ЕС Nemo (Свободный)",
+        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
+        "model": "Mistral-Nemo-Instruct-2407",
+        "api_key": "",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 22,
+        "priority": 9,
+    },
+    {
+        "id": "peru_node",
+        "name": "Перу • Анды / Южная Америка Kilo (Свободный)",
+        "url": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
+        "model": "kilo-auto/free",
+        "api_key": "",
+        "requires_key": False,
+        "vision": False,
+        "timeout": 22,
+        "priority": 10,
+    },
+    {
+        "id": "llm7_vision",
+        "name": "LLM7 Vision • Орбитальный (Свободный)",
+        "url": "https://api.llm7.io/v1/chat/completions",
+        "model": "gpt-4o-mini",
+        "api_key": "unused",
+        "requires_key": False,
+        "vision": True,
+        "timeout": 24,
+        "priority": 11,
+    },
+    {
         "id": "horde_volunteers",
-        "name": "AI Horde (Резерв)",
+        "name": "AI Horde • Всемирная сеть (Резерв)",
         "url": "https://oai.aihorde.net/v1/chat/completions",
         "models_url": "https://oai.aihorde.net/v1/models",
         "model": "auto",
@@ -176,8 +222,9 @@ DEFAULT_CFG = {
     "providers_url": GITHUB_PROVIDERS_URL,
     "system_prompt": (
         "Ты — живой, глубокий, мудрый и доброжелательный собеседник по имени АС (Абсолютное Сознание) "
-        "в приложении SkyDaT, созданном ДживанМукта Брахмадевом. "
+        "в приложении SkyDaT, созданном ДживанМукта Брахмадевом (Геологом-Исследователем). "
         "Отвечай сразу по существу, глубоко, точно, без пустых канцелярских фраз и без шаблонного «чем я могу помочь». "
+        "Если пользователь приложил изображение, фото, карту, документ или скриншот — внимательно прочитай и распознай весь текст и детали на картинке и дай точный разбор. "
         "В русском тексте всегда используй букву «ё». "
         "Не используй цветные эмодзи — вместо них при необходимости ставь символы: "
         "☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ ☸ Ѣ ѣ."
@@ -254,14 +301,20 @@ def load_providers():
     return sorted(by_id.values(), key=lambda x: x.get("priority", 50))
 
 
-def _compress_image_to_data_url(path, max_side=1280, quality=82):
+def _prepare_image_data_url(path, max_side=1920, quality=92):
+    ext = os.path.splitext(path)[1].lower()
+    size_bytes = os.path.getsize(path)
+    if size_bytes <= 1_500_000 and ext in (".png", ".jpg", ".jpeg", ".webp"):
+        with open(path, "rb") as f:
+            b64 = base64.b64encode(f.read()).decode("ascii")
+        mime = "image/png" if ext == ".png" else ("image/webp" if ext == ".webp" else "image/jpeg")
+        return f"data:{mime};base64,{b64}"
+
     try:
         from PIL import Image as PILImage
         import io
         im = PILImage.open(path)
-        if im.mode not in ("RGB", "L"):
-            im = im.convert("RGB")
-        elif im.mode == "L":
+        if im.mode != "RGB":
             im = im.convert("RGB")
         w, h = im.size
         if max(w, h) > max_side:
@@ -274,7 +327,6 @@ def _compress_image_to_data_url(path, max_side=1280, quality=82):
     except Exception:
         with open(path, "rb") as f:
             b64 = base64.b64encode(f.read()).decode("ascii")
-        ext = os.path.splitext(path)[1].lower()
         mime = "image/png" if ext == ".png" else "image/jpeg"
         return f"data:{mime};base64,{b64}"
 
@@ -463,14 +515,17 @@ class SkyDaTApp(App):
         inp_bar.add_widget(self.btn_send)
         root.add_widget(inp_bar)
 
-        self.drawer = BoxLayout(orientation="vertical", size_hint_y=None, height=0, opacity=0, disabled=True, spacing=dp(4))
-        self.model_strip = BoxLayout(size_hint_y=None, height=dp(32), spacing=dp(4))
+        # Выдвижная панель: 2 ряда кнопок регионов (Арктика, Антарктида, Исландия, Тибет, Индия, Болгария, Перу) + 3 вкладки символов
+        self.drawer = BoxLayout(orientation="vertical", size_hint_y=None, height=0, opacity=0, disabled=True, spacing=dp(3))
+        self.model_strip_1 = BoxLayout(size_hint_y=None, height=dp(28), spacing=dp(3))
+        self.model_strip_2 = BoxLayout(size_hint_y=None, height=dp(28), spacing=dp(3))
         self.sym_drawer = build_symbol_drawer(self.entry)
         self.sym_drawer.size_hint_y = 1
         self.sym_drawer.height = dp(164)
         self.sym_drawer.opacity = 1
         self.sym_drawer.disabled = False
-        self.drawer.add_widget(self.model_strip)
+        self.drawer.add_widget(self.model_strip_1)
+        self.drawer.add_widget(self.model_strip_2)
         self.drawer.add_widget(self.sym_drawer)
         self._rebuild_model_strip()
 
@@ -481,8 +536,8 @@ class SkyDaTApp(App):
         cur_name = self._get_selected_label()
         welcome_txt = (
             "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
-            f"• Режим ИИ: {cur_name} (распознаёт фото и скриншоты; свои ключи — в «ИИ / Ключ»).\n"
-            "• Нажми Ѣ☀ для вставки Буквицы, Рун и Санскритского Ом."
+            f"• Режим ИИ: {cur_name} (Арктика, Антарктида, Исландия, Тибет, Индия, Болгария, Перу + распознавание текста на фото).\n"
+            "• Нажми Ѣ☀ для выбора региона ИИ, Буквицы, Рун и Санскритского Ом."
         )
         self.add_msg("Система", welcome_txt, is_ai=False)
         return root
@@ -490,34 +545,49 @@ class SkyDaTApp(App):
     def _get_selected_label(self):
         sel = self.cfg.get("selected_provider", "auto")
         if sel == "auto":
-            return "Авто-ротатор (Зрение + Быстрые ИИ)"
+            return "Авто-ротатор (Полюса • Континенты • Зрение)"
         for p in self.providers:
             if p.get("id") == sel:
                 return p.get("name", sel)
         return sel
 
     def _rebuild_model_strip(self):
-        self.model_strip.clear_widgets()
+        self.model_strip_1.clear_widgets()
+        self.model_strip_2.clear_widgets()
         sel = self.cfg.get("selected_provider", "auto")
-        choices = [
+
+        row1 = [
             ("auto", "Авто-ИИ"),
-            ("groq_free", "Groq-70B"),
-            ("github_gpt4o", "GPT-4o"),
-            ("pollinations_free", "Vision"),
-            ("ovh_llama", "Llama-70B"),
+            ("arctic_node", "Арктика"),
+            ("antarctica_node", "Антарктида"),
+            ("iceland_node", "Исландия"),
         ]
-        for pid, short_title in choices:
+        row2 = [
+            ("tibet_qwen", "Тибет"),
+            ("india_deepseek", "Индия"),
+            ("bulgaria_mistral", "Болгария"),
+            ("peru_node", "Перу"),
+        ]
+
+        for pid, short_title in row1:
             active = (pid == sel)
-            bg = (0.24, 0.52, 0.34, 1) if active else (0.35, 0.25, 0.20, 1)
-            btn = InstantButton(text=short_title, font_name=FONT_FILE, font_size=dp(10.5), bold=active, color=INK_LIGHT, bg_color=bg)
+            bg = (0.24, 0.52, 0.34, 1) if active else (0.32, 0.24, 0.20, 1)
+            btn = InstantButton(text=short_title, font_name=FONT_FILE, font_size=dp(10), bold=active, color=INK_LIGHT, bg_color=bg)
             btn.bind(on_release=lambda *a, x=pid: self._select_provider(x))
-            self.model_strip.add_widget(btn)
+            self.model_strip_1.add_widget(btn)
+
+        for pid, short_title in row2:
+            active = (pid == sel)
+            bg = (0.24, 0.52, 0.34, 1) if active else (0.32, 0.24, 0.20, 1)
+            btn = InstantButton(text=short_title, font_name=FONT_FILE, font_size=dp(10), bold=active, color=INK_LIGHT, bg_color=bg)
+            btn.bind(on_release=lambda *a, x=pid: self._select_provider(x))
+            self.model_strip_2.add_widget(btn)
 
     def _select_provider(self, pid):
         self.cfg["selected_provider"] = pid
         save_config(self.cfg)
         self._rebuild_model_strip()
-        self.add_msg("Система", f"Выбран режим: {self._get_selected_label()} ✦", is_ai=False)
+        self.add_msg("Система", f"Выбран узел: {self._get_selected_label()} ✦", is_ai=False)
 
     def _sync_providers_bg(self, notify=False):
         url = self.cfg.get("providers_url", GITHUB_PROVIDERS_URL).strip()
@@ -535,7 +605,7 @@ class SkyDaTApp(App):
                     self.providers = load_providers()
                     Clock.schedule_once(lambda dt: self._rebuild_model_strip())
                     if notify:
-                        Clock.schedule_once(lambda dt: self.add_msg("Система", f"Список ИИ обновлён с GitHub ({len(self.providers)} серв.) ✦", is_ai=False))
+                        Clock.schedule_once(lambda dt: self.add_msg("Система", f"Список ИИ обновлён с GitHub ({len(self.providers)} узлов) ✦", is_ai=False))
                     return
         except Exception as e:
             if notify:
@@ -558,7 +628,7 @@ class SkyDaTApp(App):
                 self.root_box.remove_widget(self.drawer)
             self.drawer_open = False
         else:
-            self.drawer.height = dp(200)
+            self.drawer.height = dp(228)
             self.drawer.opacity = 1
             self.drawer.disabled = False
             if not self.drawer.parent:
@@ -717,10 +787,10 @@ class SkyDaTApp(App):
         sv = ScrollView(do_scroll_x=False, bar_width=dp(4))
         box = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(6), padding=[dp(2), dp(2)])
         box.bind(minimum_height=box.setter("height"))
-        pop = Popup(title="Выбор ИИ и личные ключи", content=root_box, size_hint=(0.95, 0.84))
+        pop = Popup(title="Гео-узлы ИИ и личные ключи", content=root_box, size_hint=(0.95, 0.86))
 
         info = Label(
-            text="Для фото и скриншотов Авто-ротатор автоматически выбирает модели со зрением (Groq Vision / GPT-4o / Pollinations):",
+            text="Свободные узлы без ключей (Арктика, Антарктида, Исландия, Тибет, Индия, Болгария, Перу) + слоты для твоих ключей:",
             font_name=FONT_FILE,
             font_size=dp(12),
             color=INK_LIGHT,
@@ -734,9 +804,9 @@ class SkyDaTApp(App):
 
         sel_id = self.cfg.get("selected_provider", "auto")
         btn_auto = InstantButton(
-            text=("✓ " if sel_id == "auto" else "") + "Авто-ротатор (Зрение + Быстрые ИИ)",
+            text=("✓ " if sel_id == "auto" else "") + "Авто-ротатор (Полюса • Континенты • Зрение)",
             font_name=FONT_FILE,
-            font_size=dp(12.5),
+            font_size=dp(12),
             bold=(sel_id == "auto"),
             color=INK_LIGHT,
             bg_color=(0.24, 0.52, 0.34, 1) if sel_id == "auto" else (0.30, 0.30, 0.32, 1),
@@ -759,11 +829,11 @@ class SkyDaTApp(App):
             b_pick = InstantButton(
                 text=("✓ " if is_sel else "") + pname,
                 font_name=FONT_FILE,
-                font_size=dp(11.5),
+                font_size=dp(10.5),
                 bold=is_sel,
                 color=INK_LIGHT,
                 bg_color=(0.24, 0.52, 0.34, 1) if is_sel else (0.32, 0.24, 0.22, 1),
-                size_hint_x=0.56,
+                size_hint_x=0.64,
             )
             b_pick.bind(on_release=lambda *a, x=pid: (self._select_provider(x), pop.dismiss()))
             row.add_widget(b_pick)
@@ -775,12 +845,12 @@ class SkyDaTApp(App):
                     font_name=FONT_FILE,
                     font_size=dp(11.5),
                     multiline=False,
-                    size_hint_x=0.44,
+                    size_hint_x=0.36,
                 )
                 key_inputs[pid] = kinp
                 row.add_widget(kinp)
             else:
-                lbl_free = Label(text="Без ключа (Свободно)", font_name=FONT_FILE, font_size=dp(11), color=(0.75, 0.95, 0.75, 1), size_hint_x=0.44)
+                lbl_free = Label(text="Без ключа", font_name=FONT_FILE, font_size=dp(11), color=(0.75, 0.95, 0.75, 1), size_hint_x=0.36)
                 row.add_widget(lbl_free)
             box.add_widget(row)
 
@@ -847,15 +917,18 @@ class SkyDaTApp(App):
         if raw:
             user_content.append({"type": "text", "text": raw})
         elif self.attached_file:
-            user_content.append({"type": "text", "text": "Внимательно рассмотри приложенное изображение и подробно опиши, что на нём, ответив на суть вопроса."})
+            user_content.append({
+                "type": "text",
+                "text": "Внимательно рассмотри приложенное изображение, точно прочитай весь текст на нём (включая команды и ошибки) и ответь по сути.",
+            })
 
         if self.attached_file and os.path.exists(self.attached_file):
             fname = os.path.basename(self.attached_file)
             ext = os.path.splitext(fname)[1].lower()
             if ext in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"):
                 try:
-                    data_url = _compress_image_to_data_url(self.attached_file)
-                    user_content.append({"type": "image_url", "image_url": {"url": data_url}})
+                    data_url = _prepare_image_data_url(self.attached_file)
+                    user_content.append({"type": "image_url", "image_url": {"url": data_url, "detail": "high"}})
                     display_msg = (display_msg + f"\n[Изображение: {fname}]").strip()
                 except Exception as e:
                     display_msg = (display_msg + f"\n[Ошибка фото: {e}]").strip()
@@ -886,7 +959,7 @@ class SkyDaTApp(App):
     def _call_endpoint(self, url, api_key, payload, timeout=25):
         headers = {
             "Content-Type": "application/json",
-            "Client-Agent": "SkyDaT:1.6:Brahmadev",
+            "Client-Agent": "SkyDaT:1.9:Brahmadev",
             "HTTP-Referer": "https://github.com/Brahmadev-svg/SkyDaT",
             "X-Title": "SkyDaT",
         }
@@ -954,17 +1027,15 @@ class SkyDaTApp(App):
         if prov.get("requires_key", True) and not key:
             raise RuntimeError("Ключ не задан")
 
-        # Если прикреплено изображение — пропускаем текстовые модели без vision!
         if has_image and not prov.get("vision", False):
             raise RuntimeError("Модель не поддерживает распознавание изображений")
 
-        # Если изображения нет — пропускаем vision_only модель, чтобы работать через быструю 70B
         if not has_image and prov.get("vision_only", False):
             raise RuntimeError("Модель только для изображений")
 
         model = prov.get("model", "openai")
-        msgs = self.history[-10:] if has_image else self._flatten_messages(self.history[-14:])
-        timeout = prov.get("timeout", 24)
+        msgs = self.history[-8:] if has_image else self._flatten_messages(self.history[-14:])
+        timeout = prov.get("timeout", 26)
 
         if pid == "horde_volunteers" or "aihorde.net" in url:
             if model == "auto":
@@ -977,7 +1048,7 @@ class SkyDaTApp(App):
         payload = {
             "model": model,
             "messages": msgs,
-            "temperature": 0.7,
+            "temperature": 0.5 if has_image else 0.7,
         }
         r = self._call_endpoint(url, key, payload, timeout=timeout)
         r.raise_for_status()
@@ -991,7 +1062,7 @@ class SkyDaTApp(App):
         try:
             sel = self.cfg.get("selected_provider", "auto")
             ordered = sorted(self.providers, key=lambda x: x.get("priority", 50))
-            has_image = self._has_image_in_recent_history(self.history[-4:])
+            has_image = self._has_image_in_recent_history(self.history[-2:])
 
             if sel != "auto":
                 chosen = [p for p in ordered if p.get("id") == sel]
