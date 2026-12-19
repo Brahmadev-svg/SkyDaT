@@ -6,7 +6,7 @@ source.dir = .
 source.include_exts = py,png,jpg,kv,atlas,ttf
 version = 1.0
 icon.filename = %(source.dir)s/icon.png
-requirements = python3,kivy==2.3.0,requests,certifi
+requirements = python3,kivy==2.3.0,requests,certifi,pillow,pypdf
 orientation = portrait
 fullscreen = 0
 android.permissions = INTERNET,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,MANAGE_EXTERNAL_STORAGE
@@ -21,3 +21,4 @@ p4a.branch = v2024.01.21
 [buildozer]
 log_level = 2
 warn_on_root = 1
+

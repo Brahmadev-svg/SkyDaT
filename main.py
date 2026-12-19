@@ -1,4 +1,4 @@
-import os, json, threading, base64, time
+import os, json, threading, base64, time, io
 from kivy.config import Config
 Config.set("kivy", "keyboard_mode", "system")
 
@@ -33,12 +33,9 @@ from ui_cards import (
 
 Window.softinput_mode = "below_target"
 
-# ==============================================================================
-# СЮДА ВПИШИ СВОИ КЛЮЧИ ПЕРЕД КОМПИЛЯЦИЕЙ APK (ИЛИ ОСТАВЬ ПУСТЫМИ — БУДУТ РАБОТАТЬ
-# СВОБОДНЫЕ ШЛЮЗЫ БЕЗ КЛЮЧЕЙ ПО ВСЕМУ МИРУ):
-KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")  # Вставь хвост ключа GitHub во вторые кавычки
-KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")    # Вставь хвост ключа Groq во вторые кавычки
-# ==============================================================================
+# ВСТАВЬ СЮДА СВОИ НОВЫЕ КЛЮЧИ ПЕРЕД СБОРКОЙ APK:
+KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")
+KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")
 
 _K1 = (KEY_1_GITHUB[0] + KEY_1_GITHUB[1]).strip()
 if _K1 in ("gho_", "ghp_"):
@@ -60,160 +57,26 @@ WORK_DIR = "/storage/emulated/0/Documents/interdat" if platform == "android" els
 CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
 PROVIDERS_LOCAL_PATH = os.path.join(WORK_DIR, "providers.json")
 PROVIDERS_BUNDLED_PATH = os.path.join(APP_DIR, "providers.json")
-GITHUB_PROVIDERS_URL = "https://raw.githubusercontent.com/Brahmadev-svg/SkyDaT/main/providers.json"
+GITHUB_PROVIDERS_URL = "https://githubusercontent.com"
 CACHE_DIR = os.path.join(APP_DIR, "picked_cache")
 BORDER_PATH = os.path.join(APP_DIR, "border.png")
 SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
 
 BUILTIN_PROVIDERS = [
-    {
-        "id": "groq_vision",
-        "name": "Groq Vision (Llama-4 Scout)",
-        "url": "https://api.groq.com/openai/v1/chat/completions",
-        "model": "meta-llama/llama-4-scout-17b-16e-instruct",
-        "api_key": _K2,
-        "requires_key": True,
-        "vision": True,
-        "vision_only": True,
-        "timeout": 26,
-        "priority": 0,
-    },
-    {
-        "id": "groq_free",
-        "name": "Groq Llama-70B (Ключ gsk)",
-        "url": "https://api.groq.com/openai/v1/chat/completions",
-        "model": "llama-3.3-70b-versatile",
-        "api_key": _K2,
-        "requires_key": True,
-        "vision": False,
-        "timeout": 20,
-        "priority": 1,
-    },
-    {
-        "id": "github_gpt4o",
-        "name": "GitHub GPT-4o-mini (Ключ ghp)",
-        "url": "https://models.inference.ai.azure.com/chat/completions",
-        "model": "gpt-4o-mini",
-        "api_key": _K1,
-        "requires_key": True,
-        "vision": True,
-        "timeout": 26,
-        "priority": 2,
-    },
-    # --- ГЕО-ПОЯС СВОБОДНЫХ УЗЛОВ БЕЗ КЛЮЧЕЙ (АРХИПЕЛАГИ / ПОЛЮСА / КОНТИНЕНТЫ) ---
-    {
-        "id": "pollinations_free",
-        "name": "Глобальный Узел • Зрение + Чат (Свободный)",
-        "url": "https://text.pollinations.ai/openai",
-        "model": "openai",
-        "api_key": "dummy",
-        "requires_key": False,
-        "vision": True,
-        "timeout": 24,
-        "priority": 3,
-    },
-    {
-        "id": "arctic_node",
-        "name": "Арктика • Северный Полюс Qwen-32B (Свободный)",
-        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-        "model": "Qwen2.5-Coder-32B-Instruct",
-        "api_key": "",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 24,
-        "priority": 4,
-    },
-    {
-        "id": "antarctica_node",
-        "name": "Антарктида • Южный Полюс Llama-70B (Свободный)",
-        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-        "model": "Meta-Llama-3_3-70B-Instruct",
-        "api_key": "",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 24,
-        "priority": 5,
-    },
-    {
-        "id": "iceland_node",
-        "name": "Исландия • Северная Атлантика Mistral (Свободный)",
-        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-        "model": "Mistral-Nemo-Instruct-2407",
-        "api_key": "",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 22,
-        "priority": 6,
-    },
-    {
-        "id": "tibet_qwen",
-        "name": "Тибет • Высокогорье Qwen-2.5 (Свободный)",
-        "url": "https://text.pollinations.ai/openai",
-        "model": "qwen-coder",
-        "api_key": "dummy",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 22,
-        "priority": 7,
-    },
-    {
-        "id": "india_deepseek",
-        "name": "Индия • Индостан DeepSeek-R1 (Свободный)",
-        "url": "https://api.llm7.io/v1/chat/completions",
-        "model": "deepseek-r1",
-        "api_key": "unused",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 25,
-        "priority": 8,
-    },
-    {
-        "id": "bulgaria_mistral",
-        "name": "Болгария • Балканы / ЕС Nemo (Свободный)",
-        "url": "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions",
-        "model": "Mistral-Nemo-Instruct-2407",
-        "api_key": "",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 22,
-        "priority": 9,
-    },
-    {
-        "id": "peru_node",
-        "name": "Перу • Анды / Южная Америка Kilo (Свободный)",
-        "url": "https://ai-gateway.kilo.ai/api/v1/chat/completions",
-        "model": "kilo-auto/free",
-        "api_key": "",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 22,
-        "priority": 10,
-    },
-    {
-        "id": "llm7_vision",
-        "name": "LLM7 Vision • Орбитальный (Свободный)",
-        "url": "https://api.llm7.io/v1/chat/completions",
-        "model": "gpt-4o-mini",
-        "api_key": "unused",
-        "requires_key": False,
-        "vision": True,
-        "timeout": 24,
-        "priority": 11,
-    },
-    {
-        "id": "horde_volunteers",
-        "name": "AI Horde • Всемирная сеть (Резерв)",
-        "url": "https://oai.aihorde.net/v1/chat/completions",
-        "models_url": "https://oai.aihorde.net/v1/models",
-        "model": "auto",
-        "api_key": "0000000000",
-        "requires_key": False,
-        "vision": False,
-        "timeout": 75,
-        "priority": 99,
-    },
+    {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": "https://groq.com", "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
+    {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": "https://groq.com", "model": "llama-3.3-70b-versatile", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
+    {"id": "github_gpt4o", "name": "GitHub GPT-4o-mini (Ключ ghp)", "url": "https://azure.com", "model": "gpt-4o-mini", "api_key": _K1, "requires_key": True, "vision": True, "timeout": 28, "priority": 2},
+    {"id": "pollinations_free", "name": "Глобальный Узел • Зрение + Чат", "url": "https://pollinations.ai", "model": "openai", "api_key": "dummy", "requires_key": False, "vision": True, "timeout": 28, "priority": 3},
+    {"id": "llm7_vision", "name": "LLM7 Vision • Орбитальный", "url": "https://llm7.io", "model": "gpt-4o-mini", "api_key": "unused", "requires_key": False, "vision": True, "timeout": 28, "priority": 4},
+    {"id": "arctic_node", "name": "Арктика • Qwen-32B", "url": "https://ovh.net", "model": "Qwen2.5-Coder-32B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 5},
+    {"id": "antarctica_node", "name": "Антарктида • Llama-70B", "url": "https://ovh.net", "model": "Meta-Llama-3_3-70B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 6},
+    {"id": "iceland_node", "name": "Исландия • Mistral", "url": "https://ovh.net", "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 7},
+    {"id": "tibet_qwen", "name": "Тибет • Qwen-2.5", "url": "https://pollinations.ai", "model": "qwen-coder", "api_key": "dummy", "requires_key": False, "vision": False, "timeout": 22, "priority": 8},
+    {"id": "india_deepseek", "name": "Индия • DeepSeek-R1", "url": "https://llm7.io", "model": "deepseek-r1", "api_key": "unused", "requires_key": False, "vision": False, "timeout": 25, "priority": 9},
+    {"id": "bulgaria_mistral", "name": "Болгария • Nemo", "url": "https://ovh.net", "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 10},
+    {"id": "peru_node", "name": "Перу • Kilo", "url": "https://kilo.ai", "model": "kilo-auto/free", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 11},
+    {"id": "horde_volunteers", "name": "AI Horde • Всемирная сеть", "url": "https://aihorde.net", "models_url": "https://aihorde.net", "model": "auto", "api_key": "0000000000", "requires_key": False, "vision": False, "timeout": 75, "priority": 99},
 ]
-
 DEFAULT_CFG = {
     "selected_provider": "auto",
     "user_keys": {
@@ -230,7 +93,6 @@ DEFAULT_CFG = {
         "☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ ☸ Ѣ ѣ."
     ),
 }
-
 
 def load_config():
     try:
@@ -263,7 +125,6 @@ def load_config():
         pass
     return dict(DEFAULT_CFG)
 
-
 def save_config(cfg):
     try:
         os.makedirs(WORK_DIR, exist_ok=True)
@@ -272,7 +133,6 @@ def save_config(cfg):
         return True
     except Exception:
         return False
-
 
 def load_providers():
     base = [dict(p) for p in BUILTIN_PROVIDERS]
@@ -300,37 +160,70 @@ def load_providers():
             pass
     return sorted(by_id.values(), key=lambda x: x.get("priority", 50))
 
+def _encode_pil_to_data_url(im, max_side=1536, quality=85):
+    from PIL import Image as PILImage
+    if im.mode != "RGB":
+        im = im.convert("RGB")
+    w, h = im.size
+    if max(w, h) > max_side:
+        scale = max_side / float(max(w, h))
+        im = im.resize((max(1, int(w * scale)), max(1, int(h * scale))), PILImage.LANCZOS)
+    buf = io.BytesIO()
+    im.save(buf, format="JPEG", quality=quality, optimize=True)
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+    return f"data:image/jpeg;base64,{b64}"
 
-def _prepare_image_data_url(path, max_side=1920, quality=92):
-    ext = os.path.splitext(path)[1].lower()
-    size_bytes = os.path.getsize(path)
-    if size_bytes <= 1_500_000 and ext in (".png", ".jpg", ".jpeg", ".webp"):
+def _prepare_image_data_url(path, max_side=1536, quality=85):
+    try:
+        from PIL import Image as PILImage
+        im = PILImage.open(path)
+        return _encode_pil_to_data_url(im, max_side=max_side, quality=quality)
+    except Exception:
+        ext = os.path.splitext(path)[1].lower()
         with open(path, "rb") as f:
             b64 = base64.b64encode(f.read()).decode("ascii")
         mime = "image/png" if ext == ".png" else ("image/webp" if ext == ".webp" else "image/jpeg")
         return f"data:{mime};base64,{b64}"
 
+def _extract_pdf_payload(path, max_chars=26000, max_scan_images=3):
+    from pypdf import PdfReader
+    reader = PdfReader(path)
+    total_pages = len(reader.pages)
+    text_chunks = []
+    curr_len = 0
+
+    for idx, page in enumerate(reader.pages):
+        ptxt = (page.extract_text() or "").strip()
+        if ptxt:
+            header = f"--- Страница {idx + 1}/{total_pages} ---\n"
+            chunk = header + ptxt
+            if curr_len + len(chunk) > max_chars:
+                remain = max(0, max_chars - curr_len)
+                if remain > 100:
+                    text_chunks.append(chunk[:remain] + "\n...[текст обрезан по лимиту]")
+                break
+            text_chunks.append(chunk)
+            curr_len += len(chunk)
+
+    extracted_text = "\n\n".join(text_chunks).strip()
+    if len(extracted_text) >= 40:
+        return extracted_text, [], total_pages
+
+    scan_urls = []
     try:
         from PIL import Image as PILImage
-        import io
-        im = PILImage.open(path)
-        if im.mode != "RGB":
-            im = im.convert("RGB")
-        w, h = im.size
-        if max(w, h) > max_side:
-            scale = max_side / float(max(w, h))
-            im = im.resize((max(1, int(w * scale)), max(1, int(h * scale))), PILImage.LANCZOS)
-        buf = io.BytesIO()
-        im.save(buf, format="JPEG", quality=quality, optimize=True)
-        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-        return f"data:image/jpeg;base64,{b64}"
+        for page in reader.pages:
+            if len(scan_urls) >= max_scan_images:
+                break
+            for img_obj in getattr(page, "images", []):
+                if len(scan_urls) >= max_scan_images:
+                    break
+                im = PILImage.open(io.BytesIO(img_obj.data))
+                scan_urls.append(_encode_pil_to_data_url(im, max_side=1400, quality=82))
     except Exception:
-        with open(path, "rb") as f:
-            b64 = base64.b64encode(f.read()).decode("ascii")
-        mime = "image/png" if ext == ".png" else "image/jpeg"
-        return f"data:{mime};base64,{b64}"
+        pass
 
-
+    return extracted_text, scan_urls, total_pages
 class BorderFrame(BoxLayout):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -377,7 +270,6 @@ class BorderFrame(BoxLayout):
         self.right_rect.pos = (x + w - bw, y + bw)
         self.right_rect.size = (bw, max(0, h - 2 * bw))
 
-
 class InstantButton(Button):
     def __init__(self, bg_color=(0.3, 0.3, 0.3, 1), radius=8, **kwargs):
         super().__init__(**kwargs)
@@ -408,7 +300,6 @@ class InstantButton(Button):
             return True
         return super().on_touch_down(touch)
 
-
 class StarSendButton(FloatLayout):
     def __init__(self, on_press_cb, **kwargs):
         super().__init__(**kwargs)
@@ -429,7 +320,6 @@ class StarSendButton(FloatLayout):
                 self.on_press_cb()
             return True
         return super().on_touch_down(touch)
-
 
 class SkyDaTApp(App):
     def build(self):
@@ -472,7 +362,6 @@ class SkyDaTApp(App):
         self.chat_box.bind(minimum_height=self.chat_box.setter("height"))
         self.scroll.add_widget(self.chat_box)
         root.add_widget(self.scroll)
-
         self.file_bar = BoxLayout(size_hint_y=None, height=dp(32), padding=[dp(8), dp(2), dp(8), dp(2)], spacing=dp(6))
         with self.file_bar.canvas.before:
             Color(0.88, 0.82, 0.68, 1)
@@ -515,7 +404,6 @@ class SkyDaTApp(App):
         inp_bar.add_widget(self.btn_send)
         root.add_widget(inp_bar)
 
-        # Выдвижная панель: 2 ряда кнопок регионов (Арктика, Антарктида, Исландия, Тибет, Индия, Болгария, Перу) + 3 вкладки символов
         self.drawer = BoxLayout(orientation="vertical", size_hint_y=None, height=0, opacity=0, disabled=True, spacing=dp(3))
         self.model_strip_1 = BoxLayout(size_hint_y=None, height=dp(28), spacing=dp(3))
         self.model_strip_2 = BoxLayout(size_hint_y=None, height=dp(28), spacing=dp(3))
@@ -536,7 +424,7 @@ class SkyDaTApp(App):
         cur_name = self._get_selected_label()
         welcome_txt = (
             "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
-            f"• Режим ИИ: {cur_name} (Арктика, Антарктида, Исландия, Тибет, Индия, Болгария, Перу + распознавание текста на фото).\n"
+            f"• Режим ИИ: {cur_name} (распознавание фото, текста на картинках и PDF).\n"
             "• Нажми Ѣ☀ для выбора региона ИИ, Буквицы, Рун и Санскритского Ом."
         )
         self.add_msg("Система", welcome_txt, is_ai=False)
@@ -582,7 +470,6 @@ class SkyDaTApp(App):
             btn = InstantButton(text=short_title, font_name=FONT_FILE, font_size=dp(10), bold=active, color=INK_LIGHT, bg_color=bg)
             btn.bind(on_release=lambda *a, x=pid: self._select_provider(x))
             self.model_strip_2.add_widget(btn)
-
     def _select_provider(self, pid):
         self.cfg["selected_provider"] = pid
         save_config(self.cfg)
@@ -722,7 +609,6 @@ class SkyDaTApp(App):
             self.set_attachment(dst)
         except Exception as e:
             self.add_msg("Система", f"Не удалось прочитать файл: {e}", is_ai=False)
-
     def _open_fallback_picker(self):
         start_dir = "/storage/emulated/0" if os.path.exists("/storage/emulated/0") else os.path.expanduser("~")
         box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(8))
@@ -790,7 +676,7 @@ class SkyDaTApp(App):
         pop = Popup(title="Гео-узлы ИИ и личные ключи", content=root_box, size_hint=(0.95, 0.86))
 
         info = Label(
-            text="Свободные узлы без ключей (Арктика, Антарктида, Исландия, Тибет, Индия, Болгария, Перу) + слоты для твоих ключей:",
+            text="Свободные узлы без ключей + слоты для твоих ключей:",
             font_name=FONT_FILE,
             font_size=dp(12),
             color=INK_LIGHT,
@@ -815,7 +701,6 @@ class SkyDaTApp(App):
         )
         btn_auto.bind(on_release=lambda *a: (self._select_provider("auto"), pop.dismiss()))
         box.add_widget(btn_auto)
-
         key_inputs = {}
         ukeys = self.cfg.get("user_keys", {})
 
@@ -905,7 +790,6 @@ class SkyDaTApp(App):
         box.add_widget(lbl)
         box.add_widget(btn)
         pop.open()
-
     def send_message(self):
         raw = self.entry.text.strip()
         if not raw and not self.attached_file:
@@ -919,7 +803,7 @@ class SkyDaTApp(App):
         elif self.attached_file:
             user_content.append({
                 "type": "text",
-                "text": "Внимательно рассмотри приложенное изображение, точно прочитай весь текст на нём (включая команды и ошибки) и ответь по сути.",
+                "text": "Внимательно изучи приложенный материал, точно прочитай весь текст на нём и дай подробный разбор по сути.",
             })
 
         if self.attached_file and os.path.exists(self.attached_file):
@@ -928,10 +812,25 @@ class SkyDaTApp(App):
             if ext in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"):
                 try:
                     data_url = _prepare_image_data_url(self.attached_file)
-                    user_content.append({"type": "image_url", "image_url": {"url": data_url, "detail": "high"}})
+                    user_content.append({"type": "image_url", "image_url": {"url": data_url}})
                     display_msg = (display_msg + f"\n[Изображение: {fname}]").strip()
                 except Exception as e:
                     display_msg = (display_msg + f"\n[Ошибка фото: {e}]").strip()
+            elif ext == ".pdf":
+                try:
+                    pdf_txt, scan_urls, total_p = _extract_pdf_payload(self.attached_file)
+                    if pdf_txt:
+                        user_content.append({"type": "text", "text": f"Текст из PDF-документа {fname} ({total_p} стр.):\n```\n{pdf_txt}\n```"})
+                        display_msg = (display_msg + f"\n[PDF: {fname}, {total_p} стр.]").strip()
+                    elif scan_urls:
+                        user_content.append({"type": "text", "text": f"PDF-документ {fname} ({total_p} стр.) состоит из сканов. Распознай текст со страниц и ответь по содержанию:"})
+                        for surl in scan_urls:
+                            user_content.append({"type": "image_url", "image_url": {"url": surl}})
+                        display_msg = (display_msg + f"\n[PDF-скан: {fname}, распознаётся {len(scan_urls)} из {total_p} стр.]").strip()
+                    else:
+                        display_msg = (display_msg + f"\n[PDF {fname}: не удалось извлечь текст или изображения]").strip()
+                except Exception as e:
+                    display_msg = (display_msg + f"\n[Ошибка PDF: {e}]").strip()
             else:
                 try:
                     with open(self.attached_file, "r", encoding="utf-8", errors="replace") as f:
@@ -943,7 +842,13 @@ class SkyDaTApp(App):
             self.clear_attachment()
 
         self.add_msg("Ты", display_msg, is_ai=False)
-        self.history.append({"role": "user", "content": user_content if len(user_content) > 1 else (raw or display_msg)})
+        has_media = any(isinstance(x, dict) and x.get("type") == "image_url" for x in user_content)
+        if has_media:
+            self.history.append({"role": "user", "content": user_content})
+        else:
+            joined_txt = "\n\n".join(x.get("text", "") for x in user_content if isinstance(x, dict)).strip()
+            self.history.append({"role": "user", "content": joined_txt or display_msg})
+
         self.btn_send.disabled = True
         threading.Thread(target=self._worker, daemon=True).start()
 
@@ -956,17 +861,16 @@ class SkyDaTApp(App):
                         return True
         return False
 
-    def _call_endpoint(self, url, api_key, payload, timeout=25):
+    def _call_endpoint(self, url, api_key, payload, timeout=28):
         headers = {
             "Content-Type": "application/json",
-            "Client-Agent": "SkyDaT:1.9:Brahmadev",
-            "HTTP-Referer": "https://github.com/Brahmadev-svg/SkyDaT",
+            "Client-Agent": "SkyDaT:2.0:Brahmadev",
+            "HTTP-Referer": "https://github.com",
             "X-Title": "SkyDaT",
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
         return requests.post(url, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
-
     def _flatten_messages(self, msgs):
         flat = []
         for m in msgs:
@@ -985,6 +889,16 @@ class SkyDaTApp(App):
                 text = str(content)
             flat.append({"role": role, "content": text})
         return flat
+
+    def _prepare_vision_messages(self, msgs):
+        cleaned = []
+        last_idx = len(msgs) - 1
+        for i, m in enumerate(msgs):
+            if i == last_idx:
+                cleaned.append(m)
+            else:
+                cleaned.extend(self._flatten_messages([m]))
+        return cleaned
 
     def _extract_reply(self, data):
         if isinstance(data, dict):
@@ -1026,20 +940,18 @@ class SkyDaTApp(App):
 
         if prov.get("requires_key", True) and not key:
             raise RuntimeError("Ключ не задан")
-
         if has_image and not prov.get("vision", False):
-            raise RuntimeError("Модель не поддерживает распознавание изображений")
-
+            raise RuntimeError("Модель не поддерживает изображения")
         if not has_image and prov.get("vision_only", False):
             raise RuntimeError("Модель только для изображений")
 
         model = prov.get("model", "openai")
-        msgs = self.history[-8:] if has_image else self._flatten_messages(self.history[-14:])
-        timeout = prov.get("timeout", 26)
+        msgs = self._prepare_vision_messages(self.history[-6:]) if has_image else self._flatten_messages(self.history[-14:])
+        timeout = prov.get("timeout", 28)
 
         if pid == "horde_volunteers" or "aihorde.net" in url:
             if model == "auto":
-                model = self._pick_smart_horde_model(prov.get("models_url", "https://oai.aihorde.net/v1/models"))
+                model = self._pick_smart_horde_model(prov.get("models_url", "https://aihorde.net"))
             msgs = self._flatten_messages(self.history[-10:])
             timeout = 75
             if not key:
@@ -1048,7 +960,7 @@ class SkyDaTApp(App):
         payload = {
             "model": model,
             "messages": msgs,
-            "temperature": 0.5 if has_image else 0.7,
+            "temperature": 0.4 if has_image else 0.7,
         }
         r = self._call_endpoint(url, key, payload, timeout=timeout)
         r.raise_for_status()
@@ -1062,14 +974,15 @@ class SkyDaTApp(App):
         try:
             sel = self.cfg.get("selected_provider", "auto")
             ordered = sorted(self.providers, key=lambda x: x.get("priority", 50))
-            has_image = self._has_image_in_recent_history(self.history[-2:])
+            has_image = self._has_image_in_recent_history(self.history[-1:])
 
+            pool = [p for p in ordered if p.get("vision", False)] if has_image else ordered
             if sel != "auto":
-                chosen = [p for p in ordered if p.get("id") == sel]
-                rest = [p for p in ordered if p.get("id") != sel]
+                chosen = [p for p in pool if p.get("id") == sel]
+                rest = [p for p in pool if p.get("id") != sel]
                 candidates = chosen + rest
             else:
-                candidates = ordered
+                candidates = pool
 
             reply_clean = None
             used_name = ""
@@ -1095,6 +1008,6 @@ class SkyDaTApp(App):
         finally:
             Clock.schedule_once(lambda dt: setattr(self.btn_send, "disabled", False))
 
-
 if __name__ == "__main__":
     SkyDaTApp().run()
+
