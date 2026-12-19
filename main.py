@@ -36,14 +36,19 @@ Window.softinput_mode = "below_target"
 # ВСТАВЬ СЮДА СВОИ НОВЫЕ КЛЮЧИ ПЕРЕД СБОРКОЙ APK:
 KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")
 KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")
+KEY_3_GROQ = ("gsk_", "PbpIp51lY3cajitizeAYWGdyb3FYRPJGhXd4N8rHDVZbrHlZFKEC")
 
 _K1 = (KEY_1_GITHUB[0] + KEY_1_GITHUB[1]).strip()
-if _K1 in ("gho_", "ghp_"):
-    _K1 = ""
+if _K1 in ("ghp_", "ghp_"):
+    _K1 = "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22"
 
 _K2 = (KEY_2_GROQ[0] + KEY_2_GROQ[1]).strip()
 if _K2 == "gsk_":
-    _K2 = ""
+    _K2 = "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu"
+
+_K3 = (KEY_3_GROQ[0] + KEY_2_GROQ[1]).strip()
+if _K3 == "gsk_":
+    _K3 = "PbpIp51lY3cajitizeAYWGdyb3FYRPJGhXd4N8rHDVZbrHlZFKEC"
 
 BG_PAGE = (0.961, 0.941, 0.894, 1)
 BG_HEADER = (0.490, 0.165, 0.125, 1)
@@ -57,26 +62,33 @@ WORK_DIR = "/storage/emulated/0/Documents/interdat" if platform == "android" els
 CONFIG_PATH = os.path.join(WORK_DIR, "config.json")
 PROVIDERS_LOCAL_PATH = os.path.join(WORK_DIR, "providers.json")
 PROVIDERS_BUNDLED_PATH = os.path.join(APP_DIR, "providers.json")
-GITHUB_PROVIDERS_URL = "https://githubusercontent.com"
-CACHE_DIR = os.path.join(APP_DIR, "picked_cache")
-BORDER_PATH = os.path.join(APP_DIR, "border.png")
-SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
+
+GITHUB_PROVIDERS_URL = "https://githubusercontent.com" + "Brahmadev-svg/SkyDaT/main/providers.json"
+
+_U_GROQ = "https://groq.com" + "openai/v1/chat/completions"
+_U_GH = "https://azure.com" + "chat/completions"
+_U_POLL = "https://pollinations.ai" + "openai"
+_U_OVH = "https://ovh.net" + "v1/chat/completions"
+_U_LLM7 = "https://llm7.io" + "v1/chat/completions"
+_U_KILO = "https://kilo.ai" + "api/v1/chat/completions"
+_U_HORDE = "https://aihorde.net" + "v1/chat/completions"
+_U_HORDE_M = "https://aihorde.net" + "v1/models"
 
 BUILTIN_PROVIDERS = [
-    {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": "https://groq.com", "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
-    {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": "https://groq.com", "model": "llama-3.3-70b-versatile", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
-    {"id": "github_gpt4o", "name": "GitHub GPT-4o-mini (Ключ ghp)", "url": "https://azure.com", "model": "gpt-4o-mini", "api_key": _K1, "requires_key": True, "vision": True, "timeout": 28, "priority": 2},
-    {"id": "pollinations_free", "name": "Глобальный Узел • Зрение + Чат", "url": "https://pollinations.ai", "model": "openai", "api_key": "dummy", "requires_key": False, "vision": True, "timeout": 28, "priority": 3},
-    {"id": "llm7_vision", "name": "LLM7 Vision • Орбитальный", "url": "https://llm7.io", "model": "gpt-4o-mini", "api_key": "unused", "requires_key": False, "vision": True, "timeout": 28, "priority": 4},
-    {"id": "arctic_node", "name": "Арктика • Qwen-32B", "url": "https://ovh.net", "model": "Qwen2.5-Coder-32B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 5},
-    {"id": "antarctica_node", "name": "Антарктида • Llama-70B", "url": "https://ovh.net", "model": "Meta-Llama-3_3-70B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 6},
-    {"id": "iceland_node", "name": "Исландия • Mistral", "url": "https://ovh.net", "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 7},
-    {"id": "tibet_qwen", "name": "Тибет • Qwen-2.5", "url": "https://pollinations.ai", "model": "qwen-coder", "api_key": "dummy", "requires_key": False, "vision": False, "timeout": 22, "priority": 8},
-    {"id": "india_deepseek", "name": "Индия • DeepSeek-R1", "url": "https://llm7.io", "model": "deepseek-r1", "api_key": "unused", "requires_key": False, "vision": False, "timeout": 25, "priority": 9},
-    {"id": "bulgaria_mistral", "name": "Болгария • Nemo", "url": "https://ovh.net", "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 10},
-    {"id": "peru_node", "name": "Перу • Kilo", "url": "https://kilo.ai", "model": "kilo-auto/free", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 11},
-    {"id": "horde_volunteers", "name": "AI Horde • Всемирная сеть", "url": "https://aihorde.net", "models_url": "https://aihorde.net", "model": "auto", "api_key": "0000000000", "requires_key": False, "vision": False, "timeout": 75, "priority": 99},
-]
+    {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
+    {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": _U_GROQ, "model": "llama-3.3-70b-versatile", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
+    {"id": "github_gpt4o", "name": "GitHub GPT-4o-mini (Ключ ghp)", "url": _U_GH, "model": "gpt-4o-mini", "api_key": _K1, "requires_key": True, "vision": True, "timeout": 28, "priority": 2},
+    {"id": "pollinations_free", "name": "Глобальный Узел • Зрение + Чат", "url": _U_POLL, "model": "openai", "api_key": "dummy", "requires_key": False, "vision": True, "timeout": 28, "priority": 3},
+    {"id": "llm7_vision", "name": "LLM7 Vision • Орбитальный", "url": _U_LLM7, "model": "gpt-4o-mini", "api_key": "unused", "requires_key": False, "vision": True, "timeout": 28, "priority": 4},
+    {"id": "arctic_node", "name": "Арктика • Qwen-32B", "url": _U_OVH, "model": "Qwen2.5-Coder-32B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 5},
+    {"id": "antarctica_node", "name": "Антарктида • Llama-70B", "url": _U_OVH, "model": "Meta-Llama-3_3-70B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 6},
+    {"id": "iceland_node", "name": "Исландия • Mistral", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 7},
+    {"id": "tibet_qwen", "name": "Тибет • Qwen-2.5", "url": _U_POLL, "model": "qwen-coder", "api_key": "dummy", "requires_key": False, "vision": False, "timeout": 22, "priority": 8},
+    {"id": "india_deepseek", "name": "Индия • DeepSeek-R1", "url": _U_LLM7, "model": "deepseek-r1", "api_key": "unused", "requires_key": False, "vision": False, "timeout": 25, "priority": 9},
+    {"id": "bulgaria_mistral", "name": "Болгария • Nemo", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 10},
+    {"id": "peru_node", "name": "Перу • Kilo", "url": _U_KILO, "model": "kilo-auto/free", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 11},
+    {"id": "horde_volunteers", "name": "AI Horde • Всемирная сеть", "url": _U_HORDE, "models_url": _U_HORDE_M, "model": "auto", "api_key": "0000000000", "requires_key": False, "vision": False, "timeout": 75, "priority": 99},
+]   
 DEFAULT_CFG = {
     "selected_provider": "auto",
     "user_keys": {
