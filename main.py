@@ -795,10 +795,10 @@ class SkyDaTApp(App):
         )
         about_text += "\n\nПоддержка автора (Озон Банк):\n2204 3213 3862 7243"
         box = BoxLayout(orientation="vertical", spacing=dp(10), padding=dp(12))
-        lbl = Label(text=about_text, font_name=FONT_FILE, font_size=dp(14), color=INK_LIGHT, halign="center", valign="middle")
+        lbl = Label(text=about_text, font_name=FONT_FILE, font_size=dp(13), color=INK_LIGHT, halign="center", valign="middle")
         lbl.bind(size=lambda w, v: setattr(w, "text_size", v))
         btn = InstantButton(text="Во Благо ✦", font_name=FONT_FILE, font_size=dp(14), bold=True, color=INK_LIGHT, bg_color=BG_HEADER, size_hint_y=None, height=dp(42))
-        pop = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.9, 0.62))
+        pop = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.92, 0.82))
         btn.bind(on_release=lambda *a: pop.dismiss())
         box.add_widget(lbl)
         box.add_widget(btn)
