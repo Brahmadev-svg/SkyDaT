@@ -4,11 +4,13 @@ WORK_DIR = "/storage/emulated/0/Documents/interdat"
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 
 STOP_WORDS = {
-    "что", "как", "где", "когда", "зачем", "почему", "кто", "какой",
-    "для", "про", "при", "или", "это", "все", "всё", "так", "уже",
-    "еще", "ещё", "мне", "меня", "тебя", "нас", "вас", "они", "она",
-    "оно", "быть", "есть", "был", "была", "было", "будет", "надо",
-    "можно", "скажи", "расскажи", "найди", "покажи", "дай", "пожалуйста"
+    "что", "как", "где", "когда", "зачем", "почему", "кто", "какой", "какие",
+    "для", "про", "при", "или", "это", "все", "всё", "так", "уже", "тут", "там",
+    "еще", "ещё", "мне", "меня", "тебя", "нас", "вас", "они", "она", "тебе",
+    "оно", "быть", "есть", "был", "была", "было", "будет", "надо", "блин",
+    "можно", "скажи", "расскажи", "найди", "покажи", "дай", "пожалуйста",
+    "отвечаешь", "ответил", "пишешь", "написал", "говоришь", "несёшь", "несешь",
+    "просто", "вообще", "очень", "давай", "хочу", "нужно", "можешь", "подскажи"
 }
 
 LIVE_DIALOG = [
@@ -17,9 +19,13 @@ LIVE_DIALOG = [
         "✦ Здравствуй, родная душа! Зеркальце на связи. Спрашивай о чём угодно — от простого житейского до самого сокровенного.",
         "☀ Приветствую! Вся мудрость тысяч страниц со мной в тишине. Какой вопрос сейчас на сердце?"
     ]),
-    ({"как дела", "как ты", "как жизнь", "что нового", "как сам", "как настроение", "живой"}, [
-        "☯ В тишине и ясности — как гладь утренней Волги. Всё суетное снаружи, а свет внутри. Как твой день и настрой?",
-        "✦ Спокойно и светло. Храню знания и жду твоего слова. Что тебя сейчас занимает?"
+    ({"каракули", "бред", "чушь", "ерунда", "набор слов", "непонятно", "не понял", "не понимаю", "что за бред", "что ты несешь", "что ты несëшь", "фигня", "чепуха", "белиберда"}, [
+        "☯ Прости, зацепился за случайное слово в старых свитках и выдал необработанный текст. Напиши 1–2 главных слова по твоей теме (например: «костёр в тайге», «очищение воды», «сила духа») — отвечу чисто и по делу.",
+        "✦ Моя оплошность — вытащил сырой фрагмент из древней книги. Скажи прямо, что именно тебе сейчас нужно, и я найду ясный ответ."
+    ]),
+    ({"как дела", "как ты", "как жизнь", "что нового", "как сам", "как настроение", "живой", "поговорим", "поговори со мной"}, [
+        "☯ В тишине и ясности — как гладь утренней Волги. Всё суетное снаружи, а свет внутри. Какой вопрос или тему разберём?",
+        "✦ Спокойно и светло. Храню знания и жду твоего слова. О чём бы ты хотел спросить?"
     ]),
     ({"кто ты", "что ты", "ты кто", "о себе", "что умеешь", "зеркальце"}, [
         "❖ Я — твоё Зеркальце. Отражаю твой же свет и помогаю достать нужную мысль из глубины нашей библиотеки, даже когда весь внешний мир отключён от сети.",
@@ -85,15 +91,22 @@ def _check_live_dialog(query):
     clean = re.sub(r"\s+", " ", clean)
     if not clean:
         return "☀ Я здесь. Скажи слово или задай вопрос — отвечу по сути."
-    words = clean.split()
-    if len(words) <= 6:
-        for triggers, replies in LIVE_DIALOG:
-            if clean in triggers or any(clean.startswith(t + " ") or clean.endswith(" " + t) or f" {t} " in f" {clean} " for t in triggers):
+    for triggers, replies in LIVE_DIALOG:
+        for t in triggers:
+            if clean == t or f" {t} " in f" {clean} ":
                 return random.choice(replies)
     return None
 
-def _extract_snippet(body, stems, max_len=850):
-    text = re.sub(r"\s+", " ", body).strip()
+def _clean_text_noise(text):
+    # Вырезаем пословный санскритский разбор (вида "слово - перевод; слово2 - перевод2;")
+    text = re.sub(r"(?:[а-яёa-zйаӯӣ-]+ - [а-яёa-z, ]+;\s*){2,}", " ", text, flags=re.IGNORECASE)
+    # Вырезаем санскритскую транслитерацию перед пословным переводом
+    text = re.sub(r"Б\.Г\.\s*Текст\s*\d+[;,]\d+[^А-ЯЁ]*", " ", text)
+    text = re.sub(r"\b[а-яё-]+(?:-[а-яё]+){2,}\b", " ", text, flags=re.IGNORECASE)
+    return re.sub(r"\s+", " ", text).strip()
+
+def _extract_snippet(body, stems, max_len=800):
+    text = _clean_text_noise(body)
     if len(text) <= max_len:
         return text
     low = text.lower()
@@ -142,11 +155,13 @@ def search_offline(query, limit=2):
         return talk
 
     raw_words = re.findall(r"[а-яёa-z0-9]{3,}", (query or "").lower())
-    filtered = [w for w in raw_words if w not in STOP_WORDS] or raw_words
+    filtered = [w for w in raw_words if w not in STOP_WORDS]
     stems = list(dict.fromkeys(w[:5] if len(w) > 5 else w for w in filtered))
 
     if not stems:
-        return "✦ Скажи чуть точнее, о чём поведать — я найду суть."
+        return "✦ Напиши 1–2 ключевых слова по теме (например: «костёр в тайге», «очищение воды», «сила духа») — найду точный ответ."
+
+    patterns = [re.compile(r"\b" + re.escape(s), re.IGNORECASE) for s in stems]
 
     con = sqlite3.connect(init_offline_db())
     rows = con.execute("SELECT title, tags, body FROM articles").fetchall()
@@ -157,24 +172,24 @@ def search_offline(query, limit=2):
         t_low = title.lower()
         tg_low = tags.lower()
         b_low = body.lower()
-        if not any(s in t_low or s in tg_low or s in b_low for s in stems):
+        if not any(p.search(t_low) or p.search(tg_low) or p.search(b_low) for p in patterns):
             continue
         sc = (
-            sum(5 for s in stems if s in t_low)
-            + sum(3 for s in stems if s in tg_low)
-            + sum(min(b_low.count(s), 4) for s in stems)
+            sum(6 for p in patterns if p.search(t_low))
+            + sum(3 for p in patterns if p.search(tg_low))
+            + sum(min(len(p.findall(b_low)), 4) for p in patterns)
         )
         if sc > 0:
             scored.append((sc, title, body))
 
     if not scored:
-        return "☽ Прямо об этом в моих страницах не сказано, но ты можешь спросить другими словами — посмотрим с другой стороны."
+        return "☽ Прямо об этом в моих страницах не сказано. Попробуй назвать тему 1–2 простыми словами — посмотрим глубже."
 
     scored.sort(key=lambda x: x[0], reverse=True)
     out = []
     for _, title, body in scored[:limit]:
         clean_title = re.sub(r"\s*\[Ч\.\d+/\d+\]", "", title).strip()
-        snippet = _extract_snippet(body, stems, max_len=850)
+        snippet = _extract_snippet(body, stems, max_len=800)
         out.append(f"✦ {snippet}\n({clean_title})")
 
     return "\n\n".join(out)
