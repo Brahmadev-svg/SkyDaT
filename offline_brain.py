@@ -54,6 +54,29 @@ INTROS_DEEP = ["☀ Я заглянул в глубину наших книг �
 BRIDGES = ["Если посмотреть на это ещё глубже, то важно помнить и другое:", "В дополнение к этому в старинных записях есть ещё одно точное наблюдение:", "А чтобы картина была полной, вот ещё одна важная грань:"]
 OUTROS = ["★ Пусть эта мысль послужит тебе доброй опорой. Если нужно раскрыть какую-то деталь подробнее — просто спроси.", "☀ Такова суть. Спрашивай дальше, если захочешь повернуть тему под другим углом."]
 
+
+BOOK_ALIASES = {
+    "руны": ["runznak", "guravlrun", "galdor"],
+    "звездочтение": ["zvezdochtenie", "shizaster"],
+    "астрология": ["zvezdochtenie", "shizaster"],
+    "домовой": ["domovoi"],
+    "веды": ["vedycslav", "vedyperyna"],
+    "славяне": ["praslav", "mysteryslav", "vedycslav", "yazychestvo"],
+    "сказки": ["skazki", "bolgarskaz", "strashskazki", "konopushki", "kalevala"],
+    "грибы": ["galyagribs", "mushr"],
+    "растения": ["florapaleogene", "opredelitel"],
+    "травы": ["florapaleogene", "opredelitel", "pitanie"],
+    "шаман": ["shamanic"],
+    "перун": ["peryn", "vedyperyna"],
+    "велес": ["veles"],
+    "волхов": ["volkhov"],
+    "магия": ["magislova", "galdor"],
+    "питание": ["pitanie"],
+    "математика": ["matematika"],
+    "гусли": ["gusl"],
+    "букварь": ["bykvar", "oldschool"]
+}
+
 def _get_db_path():
     p2 = os.path.join(APP_DIR, "taiga_base.db")
     p1 = os.path.join(WORK_DIR, "taiga_base.db")
@@ -137,6 +160,10 @@ def search_offline(query, limit=2):
     raw_words = re.findall(r"[а-яёa-z0-9]{3,}", q_low)
     filtered = [w for w in raw_words if w not in STOP_WORDS]
     stems = list(dict.fromkeys(w[:5] if len(w) > 5 else w for w in filtered))
+    for w in filtered:
+        for k, vals in BOOK_ALIASES.items():
+            if w.startswith(k[:4]): stems.extend(vals)
+    stems = list(dict.fromkeys(stems))
     if not stems: return "✦ Напиши 1–2 ключевых слова по теме (например: «костёр в тайге», «очищение воды», «сила духа») — найду точный ответ."
     patterns = [re.compile(r"\b" + re.escape(s), re.IGNORECASE) for s in stems]
     con = sqlite3.connect(init_offline_db())
