@@ -45,13 +45,16 @@ LIVE_DIALOG = [
     ])
 ]
 
+INTROS_HOW = ["☀ Слушай внимательно, вот как это делается по уму и опыту:", "✦ В нашей памяти сохранился верный порядок действий на этот случай:", "☯ Всё решаемо, если действовать спокойно и по порядку:"]
+INTROS_DEEP = ["☀ Я заглянул в глубину наших книг — вот что открывается по твоему вопросу:", "✦ Вот что говорят об этом сохранившиеся знания:", "☯ Если собрать воедино суть из разных страниц, картина выстраивается такая:"]
+BRIDGES = ["Если посмотреть на это ещё глубже, то важно помнить и другое:", "В дополнение к этому в старинных записях есть ещё одно точное наблюдение:", "А чтобы картина была полной, вот ещё одна важная грань:"]
+OUTROS = ["★ Пусть эта мысль послужит тебе доброй опорой. Если нужно раскрыть какую-то деталь подробнее — просто спроси.", "☀ Такова суть. Спрашивай дальше, если захочешь повернуть тему под другим углом."]
+
 def _get_db_path():
     p2 = os.path.join(APP_DIR, "taiga_base.db")
     p1 = os.path.join(WORK_DIR, "taiga_base.db")
-    if os.path.exists(p2) and os.path.getsize(p2) > 4096:
-        return p2
-    if os.path.exists(p1) and os.path.getsize(p1) > 4096:
-        return p1
+    if os.path.exists(p2) and os.path.getsize(p2) > 4096: return p2
+    if os.path.exists(p1) and os.path.getsize(p1) > 4096: return p1
     return p2
 
 def init_offline_db(db_path=None):
@@ -89,107 +92,73 @@ def import_folder_texts(folder_path, tags="летопись", db_path=None):
 def _check_live_dialog(query):
     clean = re.sub(r"[^\w\sёЁ-]", " ", (query or "").lower()).strip()
     clean = re.sub(r"\s+", " ", clean)
-    if not clean:
-        return "☀ Я здесь. Скажи слово или задай вопрос — отвечу по сути."
+    if not clean: return "☀ Я здесь. Скажи слово или задай вопрос — отвечу по сути."
     for triggers, replies in LIVE_DIALOG:
         for t in triggers:
-            if clean == t or f" {t} " in f" {clean} ":
-                return random.choice(replies)
+            if clean == t or f" {t} " in f" {clean} ": return random.choice(replies)
     return None
 
 def _clean_text_noise(text):
-    # Вырезаем пословный санскритский разбор (вида "слово - перевод; слово2 - перевод2;")
     text = re.sub(r"(?:[а-яёa-zйаӯӣ-]+ - [а-яёa-z, ]+;\s*){2,}", " ", text, flags=re.IGNORECASE)
-    # Вырезаем санскритскую транслитерацию перед пословным переводом
     text = re.sub(r"Б\.Г\.\s*Текст\s*\d+[;,]\d+[^А-ЯЁ]*", " ", text)
     text = re.sub(r"\b[а-яё-]+(?:-[а-яё]+){2,}\b", " ", text, flags=re.IGNORECASE)
+    text = re.sub(r"\bКОММЕНТАРИЙ:\s*", "", text)
     return re.sub(r"\s+", " ", text).strip()
 
-def _extract_snippet(body, stems, max_len=800):
+def _extract_snippet(body, stems, max_len=650):
     text = _clean_text_noise(body)
-    if len(text) <= max_len:
-        return text
+    if len(text) <= max_len: return text
     low = text.lower()
-    best_pos = 0
-    best_hits = -1
-    for pos in range(0, len(low), 150):
-        window = low[pos:pos + max_len]
-        hits = sum(window.count(s) for s in stems)
-        if hits > best_hits:
-            best_hits = hits
-            best_pos = pos
+    best_pos, best_hits = 0, -1
+    for pos in range(0, len(low), 140):
+        hits = sum(low[pos:pos + max_len].count(s) for s in stems)
+        if hits > best_hits: best_hits, best_pos = hits, pos
     start = best_pos
     if start > 0:
-        sent_start = max(
-            text.rfind(". ", max(0, start - 150), start + 60),
-            text.rfind("! ", max(0, start - 150), start + 60),
-            text.rfind("? ", max(0, start - 150), start + 60)
-        )
-        if sent_start != -1:
-            start = sent_start + 2
-        else:
-            sp = text.find(" ", start)
-            if sp != -1 and sp - start < 40:
-                start = sp + 1
+        ss = max(text.rfind(". ", max(0, start - 150), start + 60), text.rfind("! ", max(0, start - 150), start + 60), text.rfind("? ", max(0, start - 150), start + 60))
+        start = ss + 2 if ss != -1 else (text.find(" ", start) + 1 if text.find(" ", start) != -1 else start)
     end = min(len(text), start + max_len)
     if end < len(text):
-        sent_end = max(
-            text.rfind(". ", start + 280, end),
-            text.rfind("! ", start + 280, end),
-            text.rfind("? ", start + 280, end)
-        )
-        if sent_end != -1:
-            end = sent_end + 1
-        else:
-            sp = text.rfind(" ", start + 280, end)
-            if sp != -1:
-                end = sp
+        se = max(text.rfind(". ", start + 240, end), text.rfind("! ", start + 240, end), text.rfind("? ", start + 240, end))
+        end = se + 1 if se != -1 else (text.rfind(" ", start + 240, end) if text.rfind(" ", start + 240, end) != -1 else end)
     snippet = text[start:end].strip()
-    prefix = "… " if start > 0 else ""
-    suffix = " …" if end < len(text) else ""
-    return f"{prefix}{snippet}{suffix}"
+    if snippet and snippet[0].islower(): snippet = snippet[0].upper() + snippet[1:]
+    if snippet and snippet[-1] not in ".!?": snippet += "."
+    return snippet
 
 def search_offline(query, limit=2):
     talk = _check_live_dialog(query)
-    if talk:
-        return talk
-
-    raw_words = re.findall(r"[а-яёa-z0-9]{3,}", (query or "").lower())
+    if talk: return talk
+    q_low = (query or "").lower().strip()
+    raw_words = re.findall(r"[а-яёa-z0-9]{3,}", q_low)
     filtered = [w for w in raw_words if w not in STOP_WORDS]
     stems = list(dict.fromkeys(w[:5] if len(w) > 5 else w for w in filtered))
-
-    if not stems:
-        return "✦ Напиши 1–2 ключевых слова по теме (например: «костёр в тайге», «очищение воды», «сила духа») — найду точный ответ."
-
+    if not stems: return "✦ Напиши 1–2 ключевых слова по теме (например: «костёр в тайге», «очищение воды», «сила духа») — найду точный ответ."
     patterns = [re.compile(r"\b" + re.escape(s), re.IGNORECASE) for s in stems]
-
     con = sqlite3.connect(init_offline_db())
     rows = con.execute("SELECT title, tags, body FROM articles").fetchall()
     con.close()
-
     scored = []
     for title, tags, body in rows:
-        t_low = title.lower()
-        tg_low = tags.lower()
-        b_low = body.lower()
-        if not any(p.search(t_low) or p.search(tg_low) or p.search(b_low) for p in patterns):
-            continue
-        sc = (
-            sum(6 for p in patterns if p.search(t_low))
-            + sum(3 for p in patterns if p.search(tg_low))
-            + sum(min(len(p.findall(b_low)), 4) for p in patterns)
-        )
-        if sc > 0:
-            scored.append((sc, title, body))
-
-    if not scored:
-        return "☽ Прямо об этом в моих страницах не сказано. Попробуй назвать тему 1–2 простыми словами — посмотрим глубже."
-
+        t_low, tg_low, b_low = title.lower(), tags.lower(), body.lower()
+        if not any(p.search(t_low) or p.search(tg_low) or p.search(b_low) for p in patterns): continue
+        sc = sum(6 for p in patterns if p.search(t_low)) + sum(3 for p in patterns if p.search(tg_low)) + sum(min(len(p.findall(b_low)), 4) for p in patterns)
+        if sc > 0: scored.append((sc, title, body))
+    if not scored: return "☽ Прямо об этом в моих страницах не сказано. Попробуй назвать тему 1–2 простыми словами — посмотрим глубже."
     scored.sort(key=lambda x: x[0], reverse=True)
-    out = []
-    for _, title, body in scored[:limit]:
-        clean_title = re.sub(r"\s*\[Ч\.\d+/\d+\]", "", title).strip()
-        snippet = _extract_snippet(body, stems, max_len=800)
-        out.append(f"✦ {snippet}\n({clean_title})")
-
-    return "\n\n".join(out)
+    parts, sources, used = [], [], set()
+    for _, title, body in scored[:limit + 2]:
+        clean_title = title.split(" [Ч.")[0].strip()
+        snippet = _extract_snippet(body, stems, max_len=660 if not parts else 540)
+        sig = snippet[:60].lower()
+        if len(snippet) < 40 or sig in used: continue
+        used.add(sig)
+        parts.append(snippet)
+        if clean_title not in sources: sources.append(clean_title)
+        if len(parts) >= limit: break
+    if not parts: return "☽ Прямо об этом в моих страницах не сказано. Попробуй назвать тему 1–2 простыми словами — посмотрим глубже."
+    is_how = any(w in q_low for w in ("как ", "сделать", "развести", "очистить", "построить", "найти", "выжить", "собрать", "лечить"))
+    intro = random.choice(INTROS_HOW if is_how else INTROS_DEEP)
+    outro = random.choice(OUTROS)
+    story = f"{intro}\n\n{parts[0]}\n\n{outro}" if len(parts) == 1 else f"{intro}\n\n{parts[0]}\n\n{random.choice(BRIDGES)}\n{parts[1]}\n\n{outro}"
+    return f"{story}\n\n— Из памяти: {' ❖ '.join(sources)}"
