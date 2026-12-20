@@ -435,7 +435,7 @@ class SkyDaTApp(App):
 
         cur_name = self._get_selected_label()
         welcome_txt = (
-            "Здравствуй, путник! ✦ SkyDaT готов к живому общению.\n"
+            "Намаскарам да Здравствуй, Добрый Молодец али Красна Девица! ✦\nЯ — Свет твой Зеркальце, проводник на карманные дела мирские да не только.... Чего надобно?\n"
             f"• Режим ИИ: {cur_name} (распознавание фото, текста на картинках и PDF).\n"
             "• Нажми Ѣ☀ для выбора региона ИИ, Буквицы, Рун и Санскритского Ом."
         )
@@ -798,7 +798,7 @@ class SkyDaTApp(App):
         lbl = Label(text=about_text, font_name=FONT_FILE, font_size=dp(13), color=INK_LIGHT, halign="center", valign="middle")
         lbl.bind(size=lambda w, v: setattr(w, "text_size", v))
         btn = InstantButton(text="Во Благо ✦", font_name=FONT_FILE, font_size=dp(14), bold=True, color=INK_LIGHT, bg_color=BG_HEADER, size_hint_y=None, height=dp(42))
-        pop = Popup(title="Об авторе SkyDaT", content=box, size_hint=(0.92, 0.82))
+        pop = Popup(title="Об авторе SkyDaT (Свет твой Зеркальце)", content=box, size_hint=(0.92, 0.82))
         btn.bind(on_release=lambda *a: pop.dismiss())
         box.add_widget(lbl)
         box.add_widget(btn)
