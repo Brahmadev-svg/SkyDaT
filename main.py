@@ -84,8 +84,8 @@ BUILTIN_PROVIDERS = [
     {"id": "antarctica_node", "name": "Антарктида • Llama-70B", "url": _U_OVH, "model": "Meta-Llama-3_3-70B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 6},
     {"id": "iceland_node", "name": "Исландия • Mistral", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 7},
     {"id": "tibet_qwen", "name": "Тибет • Qwen-2.5", "url": _U_POLL, "model": "qwen-coder", "api_key": "dummy", "requires_key": False, "vision": False, "timeout": 22, "priority": 8},
-    {"id": "india_deepseek", "name": "Индия • DeepSeek-R1", "url": _U_LLM7, "model": "deepseek-r1", "api_key": "unused", "requires_key": False, "vision": False, "timeout": 25, "priority": 9},
-    {"id": "bulgaria_mistral", "name": "Болгария • Nemo", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 10},
+    {"id": "india_deepseek", "name": "Индия • DeepSeek-R1", "url": _U_LLM7, "model": "deepseek-r1", "api_key": "unused", "requires_key": False, "vision": False, "timeout": 25, "priority": 0},
+    {"id": "bulgaria_mistral", "name": "Европа • Nemo", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 10},
     {"id": "peru_node", "name": "Перу • Kilo", "url": _U_KILO, "model": "kilo-auto/free", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 11},
     {"id": "horde_volunteers", "name": "AI Horde • Всемирная сеть", "url": _U_HORDE, "models_url": _U_HORDE_M, "model": "auto", "api_key": "0000000000", "requires_key": False, "vision": False, "timeout": 75, "priority": 99},
 ]   
@@ -465,7 +465,7 @@ class SkyDaTApp(App):
         row2 = [
             ("tibet_qwen", "Тибет"),
             ("india_deepseek", "Индия"),
-            ("bulgaria_mistral", "Болгария"),
+            ("bulgaria_mistral", "Европа"),
             ("peru_node", "Перу"),
         ]
 
