@@ -4,9 +4,13 @@ WORK_DIR = "/storage/emulated/0/Documents/interdat"
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 
 def _get_db_path():
-    p1 = os.path.join(WORK_DIR, "taiga_base.db")
     p2 = os.path.join(APP_DIR, "taiga_base.db")
-    return p1 if os.path.exists(p1) else (p2 if os.path.exists(p2) else p1)
+    p1 = os.path.join(WORK_DIR, "taiga_base.db")
+    if os.path.exists(p2) and os.path.getsize(p2) > 4096:
+        return p2
+    if os.path.exists(p1) and os.path.getsize(p1) > 4096:
+        return p1
+    return p2
 
 def init_offline_db(db_path=None):
     db_path = db_path or _get_db_path()
