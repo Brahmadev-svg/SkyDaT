@@ -677,8 +677,8 @@ class SkyDaTApp(App):
             is_ai=is_ai,
             notify_fn=self.notify,
         )
-        self.chat_box.add_widget(card)
-        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.08)
+        self.chat_box.add_widget(card, index=len(self.chat_box.children))
+        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 1), 0.08)
 
     def show_ai_dialog(self):
         root_box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(8))
