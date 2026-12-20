@@ -1016,7 +1016,13 @@ class SkyDaTApp(App):
                     errors.append(f"{prov.get('name', prov.get('id'))}: {e}")
 
             if not reply_clean:
-                raise RuntimeError("Серверы временно заняты:\n" + "\n".join(errors[-4:]))
+                last_q = next((m.get("content", "") for m in reversed(self.history) if m.get("role") == "user"), "")
+                off_ans = search_offline(str(last_q))
+                if off_ans:
+                    reply_clean = off_ans
+                    used_name = "Автономная база (без сети)"
+                else:
+                    raise RuntimeError("Серверы временно заняты:\n" + "\n".join(errors[-4:]))
 
             self.history.append({"role": "assistant", "content": reply_clean})
             sender_tag = f"АС • {used_name.split('(')[0].strip()}"
