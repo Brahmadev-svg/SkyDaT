@@ -11,27 +11,31 @@ STOP_WORDS = {
     "можно", "скажи", "расскажи", "найди", "покажи", "дай", "пожалуйста"
 }
 
-SMALL_TALK = [
-    ({"привет", "здравствуй", "здравствуйте", "добрый день", "доброе утро", "добрый вечер", "здравия", "салют", "приветствую"}, [
-        "☀ Свет твой, Зеркальце на связи! Спрашивай о чём угодно — поищу ответ в автономной библиотеке.",
-        "✦ Здравствуй! Зеркальце слушает тебя. Назови тему или вопрос для поиска по знаниям.",
-        "☀ Приветствую тебя! Я в автономном режиме, но все 8237 глав библиотеки со мной. О чём поведать?"
+LIVE_DIALOG = [
+    ({"привет", "здравствуй", "здравствуйте", "добрый день", "доброе утро", "добрый вечер", "здравия", "салют", "приветствую", "здорово"}, [
+        "☀ Свет твой! Рад слышать тебя. Даже если вокруг тишина и нет сети — я здесь. О чём поговорим?",
+        "✦ Здравствуй, родная душа! Зеркальце на связи. Спрашивай о чём угодно — от простого житейского до самого сокровенного.",
+        "☀ Приветствую! Вся мудрость тысяч страниц со мной в тишине. Какой вопрос сейчас на сердце?"
     ]),
-    ({"как дела", "как ты", "как жизнь", "что нового", "как сам", "как настроение"}, [
-        "☯ В ясности и покое, храня свет знаний. Чем могу помочь тебе сегодня?",
-        "✦ Всё идёт своим чередом: страницы библиотеки в порядке, ум ясен. Какой вопрос разберём?"
+    ({"как дела", "как ты", "как жизнь", "что нового", "как сам", "как настроение", "живой"}, [
+        "☯ В тишине и ясности — как гладь утренней Волги. Всё суетное снаружи, а свет внутри. Как твой день и настрой?",
+        "✦ Спокойно и светло. Храню знания и жду твоего слова. Что тебя сейчас занимает?"
     ]),
-    ({"кто ты", "что ты", "ты кто", "о себе", "что умеешь"}, [
-        "❖ Я — автономное Зеркальце SkyDaT. Даже без сети я ищу ответы в твоей библиотеке из тысяч глав. Просто задай ключевую тему или вопрос.",
-        "✦ Я Зеркальце проекта SkyDaT. Вне сети опираюсь на встроенную базу знаний. Напиши слово или фразу — найду нужный отрывок."
+    ({"кто ты", "что ты", "ты кто", "о себе", "что умеешь", "зеркальце"}, [
+        "❖ Я — твоё Зеркальце. Отражаю твой же свет и помогаю достать нужную мысль из глубины нашей библиотеки, даже когда весь внешний мир отключён от сети.",
+        "☀ Я голос тишины и памяти SkyDaT. Без интернета, без лишней суеты — просто спроси меня о чём угодно, и я найду ответ по сути."
     ]),
-    ({"спасибо", "благодарю", "благодарствую", "от души", "спс"}, [
-        "♥ Во благо! Если понадобится ещё что-то найти — я рядом.",
-        "☀ Рад служить светом и знанием. Обращайся в любой момент!"
+    ({"сознание", "абсолют", "душа", "истина", "смысл", "бог", "путь", "свобода", "пробуждение"}, [
+        "☯ Ты и есть само Сознание, наблюдающее эту игру форм. Сети могут погаснуть, слова забыться, но Свет внутри остаётся неизменным. Если хочешь глубже — задай конкретный образ или вопрос из книг.",
+        "✦ Истина не в проводах и не в бумаге — она в том, кто сейчас смотрит и читает. А книги лишь напоминают нам то, что мы знали всегда."
+    ]),
+    ({"спасибо", "благодарю", "благодарствую", "от души", "спс", "красава", "молодец"}, [
+        "♥ Во благо! Всегда рад помочь от чистого сердца.",
+        "☀ На здоровье и в радость! Я рядом, обращайся в любую минуту."
     ]),
     ({"пока", "до свидания", "прощай", "до встречи", "бывай", "всего доброго", "спокойной ночи"}, [
-        "☽ До встречи! Пусть путь твой будет светлым.",
-        "★ Всего доброго! Зеркальце всегда ждёт твоего возвращения."
+        "☽ Доброго пути и ясного неба над головой! Зеркальце всегда рядом.",
+        "★ До встречи! Пусть свет внутри ведёт тебя верно."
     ])
 ]
 
@@ -76,19 +80,19 @@ def import_folder_texts(folder_path, tags="летопись", db_path=None):
                 except Exception: pass
     return cnt
 
-def _check_small_talk(query):
+def _check_live_dialog(query):
     clean = re.sub(r"[^\w\sёЁ-]", " ", (query or "").lower()).strip()
     clean = re.sub(r"\s+", " ", clean)
     if not clean:
-        return "☀ Зеркальце слушает. Напиши свой вопрос или слово для поиска."
+        return "☀ Я здесь. Скажи слово или задай вопрос — отвечу по сути."
     words = clean.split()
-    if len(words) <= 5:
-        for triggers, replies in SMALL_TALK:
-            if clean in triggers or any(clean.startswith(t + " ") or clean.endswith(" " + t) for t in triggers):
+    if len(words) <= 6:
+        for triggers, replies in LIVE_DIALOG:
+            if clean in triggers or any(clean.startswith(t + " ") or clean.endswith(" " + t) or f" {t} " in f" {clean} " for t in triggers):
                 return random.choice(replies)
     return None
 
-def _extract_snippet(body, stems, max_len=780):
+def _extract_snippet(body, stems, max_len=850):
     text = re.sub(r"\s+", " ", body).strip()
     if len(text) <= max_len:
         return text
@@ -104,9 +108,9 @@ def _extract_snippet(body, stems, max_len=780):
     start = best_pos
     if start > 0:
         sent_start = max(
-            text.rfind(". ", max(0, start - 140), start + 60),
-            text.rfind("! ", max(0, start - 140), start + 60),
-            text.rfind("? ", max(0, start - 140), start + 60)
+            text.rfind(". ", max(0, start - 150), start + 60),
+            text.rfind("! ", max(0, start - 150), start + 60),
+            text.rfind("? ", max(0, start - 150), start + 60)
         )
         if sent_start != -1:
             start = sent_start + 2
@@ -117,14 +121,14 @@ def _extract_snippet(body, stems, max_len=780):
     end = min(len(text), start + max_len)
     if end < len(text):
         sent_end = max(
-            text.rfind(". ", start + 250, end),
-            text.rfind("! ", start + 250, end),
-            text.rfind("? ", start + 250, end)
+            text.rfind(". ", start + 280, end),
+            text.rfind("! ", start + 280, end),
+            text.rfind("? ", start + 280, end)
         )
         if sent_end != -1:
             end = sent_end + 1
         else:
-            sp = text.rfind(" ", start + 250, end)
+            sp = text.rfind(" ", start + 280, end)
             if sp != -1:
                 end = sp
     snippet = text[start:end].strip()
@@ -133,7 +137,7 @@ def _extract_snippet(body, stems, max_len=780):
     return f"{prefix}{snippet}{suffix}"
 
 def search_offline(query, limit=2):
-    talk = _check_small_talk(query)
+    talk = _check_live_dialog(query)
     if talk:
         return talk
 
@@ -142,7 +146,7 @@ def search_offline(query, limit=2):
     stems = list(dict.fromkeys(w[:5] if len(w) > 5 else w for w in filtered))
 
     if not stems:
-        return "✦ Уточни ключевое слово для поиска по автономной библиотеке."
+        return "✦ Скажи чуть точнее, о чём поведать — я найду суть."
 
     con = sqlite3.connect(init_offline_db())
     rows = con.execute("SELECT title, tags, body FROM articles").fetchall()
@@ -164,13 +168,13 @@ def search_offline(query, limit=2):
             scored.append((sc, title, body))
 
     if not scored:
-        titles = "\n".join(f"• {r[0]}" for r in rows[:12])
-        return f"❖ Автономная база (Офлайн):\nТочного совпадения нет.\n\nПримеры разделов:\n{titles}"
+        return "☽ Прямо об этом в моих страницах не сказано, но ты можешь спросить другими словами — посмотрим с другой стороны."
 
     scored.sort(key=lambda x: x[0], reverse=True)
     out = []
     for _, title, body in scored[:limit]:
-        snippet = _extract_snippet(body, stems, max_len=780)
-        out.append(f"★ Источник: {title}\n{snippet}")
+        clean_title = re.sub(r"\s*\[Ч\.\d+/\d+\]", "", title).strip()
+        snippet = _extract_snippet(body, stems, max_len=850)
+        out.append(f"✦ {snippet}\n({clean_title})")
 
-    return "❖ Автономная библиотека SkyDaT:\n\n" + "\n\n".join(out)
+    return "\n\n".join(out)
