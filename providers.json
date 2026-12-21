@@ -36,6 +36,42 @@
       "vision": true,
       "timeout": 28,
       "priority": 2
+    },
+    {
+      "id": "gemini_flash",
+      "name": "Google Gemini 2.5 Flash (Ключ AIza)",
+      "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+      "model": "gemini-2.5-flash",
+      "api_key": "",
+      "api_key_rev64": "",
+      "requires_key": true,
+      "vision": true,
+      "timeout": 28,
+      "priority": 3
+    },
+    {
+      "id": "openrouter_free",
+      "name": "OpenRouter Free без VPN (Ключ sk-or)",
+      "url": "https://openrouter.ai/api/v1/chat/completions",
+      "model": "deepseek/deepseek-r1:free",
+      "api_key": "",
+      "api_key_rev64": "",
+      "requires_key": true,
+      "vision": false,
+      "timeout": 28,
+      "priority": 4
+    },
+    {
+      "id": "deepseek_api",
+      "name": "DeepSeek Прямой без VPN (Ключ sk)",
+      "url": "https://api.deepseek.com/chat/completions",
+      "model": "deepseek-chat",
+      "api_key": "",
+      "api_key_rev64": "",
+      "requires_key": true,
+      "vision": false,
+      "timeout": 28,
+      "priority": 5
     }
   ]
 }
