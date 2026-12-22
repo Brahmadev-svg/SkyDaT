@@ -1015,7 +1015,7 @@ class SkyDaTApp(App):
             "messages": msgs,
             "temperature": 0.4 if has_image else 0.7,
         }
-        if pid in ("llm7_vision", "india_deepseek", "arctic_node", "antarctica_node", "iceland_node", "bulgaria_mistral", "peru_node"):
+        if pid in ("llm7_vision", "india_deepseek", "arctic_node", "antarctica_node", "iceland_node", "bulgaria_mistral", "peru_node") or (pid == "groq_vision" and not has_img):
             raise RuntimeError("Шлюз отключён")
         r = self._call_endpoint(url, key, payload, timeout=timeout)
         body = (r.text or "").strip()
