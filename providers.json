@@ -1,28 +1,27 @@
 {
-  "version": 3,
+  "version": 4,
   "providers": [
     {
-      "id": "groq_vision",
-      "name": "Groq Qwen-3.8 Vision (Ключ gsk)",
-      "url": "https://api.groq.com/openai/v1/chat/completions",
-      "model": "qwen/qwen3.8-27b",
-      "api_key": "",
-      "api_key_rev64": "",
-      "requires_key": true,
-      "vision": true,
-      "timeout": 28,
-      "priority": 0
-    },
-    {
       "id": "groq_free",
-      "name": "Groq GPT-OSS-120B (Ключ gsk)",
+      "name": "Groq Llama-3.3 70B (Ключ gsk)",
       "url": "https://api.groq.com/openai/v1/chat/completions",
-      "model": "openai/gpt-oss-120b",
+      "model": "llama-3.3-70b-versatile",
       "api_key": "",
-      "api_key_rev64": "",
       "requires_key": true,
       "vision": false,
       "timeout": 25,
+      "priority": 0
+    },
+    {
+      "id": "groq_vision",
+      "name": "Groq Llama-4 Scout Vision (Ключ gsk)",
+      "url": "https://api.groq.com/openai/v1/chat/completions",
+      "model": "meta-llama/llama-4-scout-17b-16e-instruct",
+      "api_key": "",
+      "requires_key": true,
+      "vision": true,
+      "vision_only": true,
+      "timeout": 28,
       "priority": 1
     },
     {
@@ -31,7 +30,6 @@
       "url": "https://models.github.ai/inference/chat/completions",
       "model": "openai/gpt-4o-mini",
       "api_key": "",
-      "api_key_rev64": "",
       "requires_key": true,
       "vision": true,
       "timeout": 28,
@@ -43,7 +41,6 @@
       "url": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
       "model": "gemini-2.5-flash",
       "api_key": "",
-      "api_key_rev64": "",
       "requires_key": true,
       "vision": true,
       "timeout": 28,
@@ -51,11 +48,10 @@
     },
     {
       "id": "openrouter_free",
-      "name": "OpenRouter Free без VPN (Ключ sk-or)",
+      "name": "OpenRouter Free (Ключ sk-or)",
       "url": "https://openrouter.ai/api/v1/chat/completions",
-      "model": "deepseek/deepseek-r1:free",
+      "model": "deepseek/deepseek-chat-v3-0324:free",
       "api_key": "",
-      "api_key_rev64": "",
       "requires_key": true,
       "vision": false,
       "timeout": 28,
@@ -63,15 +59,25 @@
     },
     {
       "id": "deepseek_api",
-      "name": "DeepSeek Прямой без VPN (Ключ sk)",
+      "name": "DeepSeek Прямой (Ключ sk)",
       "url": "https://api.deepseek.com/chat/completions",
       "model": "deepseek-chat",
       "api_key": "",
-      "api_key_rev64": "",
       "requires_key": true,
       "vision": false,
       "timeout": 28,
       "priority": 5
+    },
+    {
+      "id": "pollinations_free",
+      "name": "Глобальный Узел • Зрение + Чат (Без ключа)",
+      "url": "https://text.pollinations.ai/openai",
+      "model": "openai",
+      "api_key": "dummy",
+      "requires_key": false,
+      "vision": true,
+      "timeout": 30,
+      "priority": 6
     }
   ]
 }

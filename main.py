@@ -67,7 +67,7 @@ GITHUB_PROVIDERS_URL = "https://githubusercontent.com" + "Brahmadev-svg/SkyDaT/m
 
 _U_GROQ = "https://api.groq.com/openai/v1/chat/completions"
 _U_GH = "https://models.github.ai/inference/chat/completions"
-_U_POLL = "https://pollinations.ai" + "openai"
+_U_POLL = "https://text.pollinations.ai" + "/openai"
 _U_OVH = "https://ovh.net" + "v1/chat/completions"
 _U_LLM7 = "https://llm7.io" + "v1/chat/completions"
 _U_KILO = "https://kilo.ai" + "api/v1/chat/completions"
@@ -75,8 +75,8 @@ _U_HORDE = "https://aihorde.net" + "v1/chat/completions"
 _U_HORDE_M = "https://aihorde.net" + "v1/models"
 
 BUILTIN_PROVIDERS = [
-    {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "qwen/qwen3.8-27b", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
-    {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": _U_GROQ, "model": "openai/gpt-oss-120b", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
+    {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
+    {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": _U_GROQ, "model": "llama-3.3-70b-versatile", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
     {"id": "github_gpt4o", "name": "GitHub GPT-4o-mini (Ключ ghp)", "url": _U_GH, "model": "openai/gpt-4o-mini", "api_key": _K1, "requires_key": True, "vision": True, "timeout": 28, "priority": 2},
     {"id": "pollinations_free", "name": "Глобальный Узел • Зрение + Чат", "url": _U_POLL, "model": "openai", "api_key": "dummy", "requires_key": False, "vision": True, "timeout": 28, "priority": 3},
     {"id": "llm7_vision", "name": "LLM7 Vision • Орбитальный", "url": _U_LLM7, "model": "openai/gpt-4o-mini", "api_key": "unused", "requires_key": False, "vision": True, "timeout": 28, "priority": 4},
@@ -975,7 +975,7 @@ class SkyDaTApp(App):
             "messages": msgs,
             "temperature": 0.4 if has_image else 0.7,
         }
-        if pid in ("pollinations_free", "llm7_vision", "tibet_qwen", "india_deepseek"):
+        if pid in ("llm7_vision", "tibet_qwen", "india_deepseek"):
             raise RuntimeError("Шлюз отключён")
         r = self._call_endpoint(url, key, payload, timeout=timeout)
         body = (r.text or "").strip()
@@ -1017,12 +1017,15 @@ class SkyDaTApp(App):
 
             if not reply_clean:
                 last_q = next((m.get("content", "") for m in reversed(self.history) if m.get("role") == "user"), "")
-                off_ans = search_offline(str(last_q))
-                if off_ans:
-                    reply_clean = off_ans
-                    used_name = "Автономная база (без сети)"
-                else:
-                    raise RuntimeError("Серверы временно заняты:\n" + "\n".join(errors[-4:]))
+                q_str = str(last_q).lower()
+                is_net_err = any("Connection" in e or "Timeout" in e or "NameResolution" in e for e in errors)
+                if is_net_err or "по книге" in q_str or "из книг" in q_str:
+                    off_ans = search_offline(str(last_q))
+                    if off_ans:
+                        reply_clean = off_ans
+                        used_name = "Автономная база (без сети)"
+                if not reply_clean:
+                    raise RuntimeError("Не удалось получить ответ от ИИ. Проверьте ключ или интернет:\n" + "\n".join(errors[:3]))
 
             self.history.append({"role": "assistant", "content": reply_clean})
             sender_tag = f"АС • {used_name.split('(')[0].strip()}"
