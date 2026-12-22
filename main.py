@@ -34,8 +34,10 @@ from ui_cards import (
 Window.softinput_mode = "below_target"
 
 # ВСТАВЬ СЮДА СВОИ НОВЫЕ КЛЮЧИ ПЕРЕД СБОРКОЙ APK:
-KEY_1_GITHUB = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")
-KEY_2_GROQ = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")
+KEY_1_GITHUB = ("ghp_", "kX2ZApsMkpN4cXKEmbP2ZUd2en95xV1mU17x")
+KEY_1_GITHUB_OLD = ("ghp_", "E4jUY6ghh588EgVofncmiKcQIxvTaZ1wJu22")  # Резерв
+KEY_2_GROQ = ("gsk_", "y9Z8bLmpmIxJUsqghNfiWGdyb3FYF4GVYtmIz78I0OVYS6cx5QH2")
+KEY_2_GROQ_OLD = ("gsk_", "dsy6L7HYZeNtIF7wDECvWGdyb3FYAxqdd4msDPBNyTBBcxONZoWu")  # Резерв
 KEY_3_GROQ = ("gsk_", "PbpIp51lY3cajitizeAYWGdyb3FYRPJGhXd4N8rHDVZbrHlZFKEC")
 _K3 = (KEY_3_GROQ[0] + KEY_3_GROQ[1]).strip()
 
