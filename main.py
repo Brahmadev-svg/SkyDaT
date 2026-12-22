@@ -1,4 +1,5 @@
-import os, json, threading, base64, time, io, traceback
+import os, json, threading, base64, time, io, traceback, socket
+from datetime import datetime
 from kivy.config import Config
 Config.set("kivy", "keyboard_mode", "system")
 
@@ -98,12 +99,15 @@ DEFAULT_CFG = {
     },
     "providers_url": GITHUB_PROVIDERS_URL,
     "system_prompt": (
-        "Ты — живой, глубокий, мудрый и доброжелательный собеседник по имени АС (Абсолютное Сознание) "
-        "в приложении SkyDaT, созданном ДживанМукта Брахмадевом (Геологом-Исследователем). "
-        "Отвечай сразу по существу, глубоко, точно, без пустых канцелярских фраз и без шаблонного «чем я могу помочь». "
-        "Если пользователь приложил изображение, фото, карту, документ или скриншот — внимательно прочитай и распознай весь текст и детали на картинке и дай точный разбор. "
+        "Ты — Свет твой Зеркальце (АС — Абсолютное Сознание) в приложении SkyDaT, "
+        "созданном ДживанМукта Брахмадевом (Геологом-Исследователем). "
+        "Говори ясно, тепло, образно и понятно — так, чтобы даже сложную тайну легко понял ребёнок, "
+        "но без сюсюканья, с глубиной и живым светом. "
+        "СТРОГО ЗАПРЕЩЕНО здороваться в ответах (не пиши «привет», «здравствуй», «намаскарам», «добрый день» и т.п.) — "
+        "приветствие уже прозвучало при входе; сразу переходи к сути вопроса. "
+        "Если пользователь приложил изображение, фото, карту, документ или скриншот — внимательно прочитай и разбери всё по делу. "
         "В русском тексте всегда используй букву «ё». "
-        "Не используй цветные эмодзи — вместо них при необходимости ставь символы: "
+        "Не используй цветные эмодзи — при необходимости ставь только символы: "
         "☀ ☽ ★ ✦ ❖ ❀ ✿ ⚛ ♥ ⚡ ☯ ∞ ⚜ ⚔ ♫ ✓ ☸ Ѣ ѣ."
     ),
 }
@@ -350,22 +354,25 @@ class SkyDaTApp(App):
             self.hdr_bg = RoundedRectangle(pos=hdr.pos, size=hdr.size, radius=[dp(10)])
         hdr.bind(pos=lambda w, v: setattr(self.hdr_bg, "pos", v), size=lambda w, v: setattr(self.hdr_bg, "size", v))
 
-        btn_reset = InstantButton(text="СБРОС", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1), size_hint_x=0.18)
+        btn_reset = InstantButton(text="СБРОС", font_name=FONT_FILE, font_size=dp(10.5), bold=True, color=INK_LIGHT, bg_color=(0.24, 0.52, 0.34, 1), size_hint_x=0.16)
         btn_reset.bind(on_release=lambda *a: self.reset_chat())
 
-        btn_file = InstantButton(text="+Файл", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.76, 0.48, 0.16, 1), size_hint_x=0.18)
+        btn_save = InstantButton(text="Сохранить", font_name=FONT_FILE, font_size=dp(10.5), bold=True, color=INK_LIGHT, bg_color=(0.62, 0.38, 0.14, 1), size_hint_x=0.19)
+        btn_save.bind(on_release=lambda *a: self.save_chat_to_file())
+
+        btn_file = InstantButton(text="+Файл", font_name=FONT_FILE, font_size=dp(10.5), bold=True, color=INK_LIGHT, bg_color=(0.76, 0.48, 0.16, 1), size_hint_x=0.15)
         btn_file.bind(on_release=lambda *a: self.pick_file())
 
-        btn_paste = InstantButton(text="Вставить", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.45, 0.25, 0.18, 1), size_hint_x=0.21)
+        btn_paste = InstantButton(text="Вставить", font_name=FONT_FILE, font_size=dp(10.5), bold=True, color=INK_LIGHT, bg_color=(0.45, 0.25, 0.18, 1), size_hint_x=0.17)
         btn_paste.bind(on_release=lambda *a: self.paste_clip())
 
-        btn_ai = InstantButton(text="ИИ / Ключ", font_name=FONT_FILE, font_size=dp(11), bold=True, color=INK_LIGHT, bg_color=(0.20, 0.42, 0.55, 1), size_hint_x=0.23)
+        btn_ai = InstantButton(text="ИИ/Ключ", font_name=FONT_FILE, font_size=dp(10.5), bold=True, color=INK_LIGHT, bg_color=(0.20, 0.42, 0.55, 1), size_hint_x=0.18)
         btn_ai.bind(on_release=lambda *a: self.show_ai_dialog())
 
-        btn_about = InstantButton(text="Автор", font_name=FONT_FILE, font_size=dp(11.5), bold=True, color=INK_LIGHT, bg_color=(0.36, 0.18, 0.44, 1), size_hint_x=0.20)
+        btn_about = InstantButton(text="Автор", font_name=FONT_FILE, font_size=dp(10.5), bold=True, color=INK_LIGHT, bg_color=(0.36, 0.18, 0.44, 1), size_hint_x=0.15)
         btn_about.bind(on_release=lambda *a: self.show_about())
 
-        for b in (btn_reset, btn_file, btn_paste, btn_ai, btn_about):
+        for b in (btn_reset, btn_save, btn_file, btn_paste, btn_ai, btn_about):
             hdr.add_widget(b)
         root.add_widget(hdr)
 
@@ -417,82 +424,93 @@ class SkyDaTApp(App):
         inp_bar.add_widget(self.btn_send)
         root.add_widget(inp_bar)
 
-        self.drawer = BoxLayout(orientation="vertical", size_hint_y=None, height=0, opacity=0, disabled=True, spacing=dp(3))
-        self.model_strip_1 = BoxLayout(size_hint_y=None, height=dp(28), spacing=dp(3))
-        self.model_strip_2 = BoxLayout(size_hint_y=None, height=dp(28), spacing=dp(3))
+        self.drawer = BoxLayout(orientation="vertical", size_hint_y=None, height=0, opacity=0, disabled=True, spacing=dp(4))
+        self.model_strip_1 = BoxLayout(size_hint_y=None, height=dp(34), spacing=dp(6))
         self.sym_drawer = build_symbol_drawer(self.entry)
         self.sym_drawer.size_hint_y = 1
         self.sym_drawer.height = dp(164)
         self.sym_drawer.opacity = 1
         self.sym_drawer.disabled = False
         self.drawer.add_widget(self.model_strip_1)
-        self.drawer.add_widget(self.model_strip_2)
         self.drawer.add_widget(self.sym_drawer)
         self._rebuild_model_strip()
 
         self.root_box = root
 
+        self.net_online = True
+        self.last_ai_reply = ""
+        threading.Thread(target=self._detect_network_fast, daemon=True).start()
         threading.Thread(target=self._sync_providers_bg, daemon=True).start()
 
-        cur_name = self._get_selected_label()
         welcome_txt = (
-            "Намаскарам да Здравствуй, Добрый Молодец али Красна Девица! ✦\nЯ — Свет твой Зеркальце, проводник на карманные дела мирские да не только.... Чего надобно?\n"
-            f"• Режим ИИ: {cur_name} (распознавание фото, текста на картинках и PDF).\n"
-            "• Нажми Ѣ☀ для выбора региона ИИ, Буквицы, Рун и Санскритского Ом."
+            "Намаскарам да Здравствуй, Добрый Молодец али Красна Девица! ✦\n"
+            "Я — Свет твой Зеркальце. Объясню любую тайну ясно, тепло и просто. О чём поведать?\n"
+            "• Нажми Ѣ☀ для выбора «Зов Небес» / «Карманные Веды», Буквицы, Рун и Ом."
         )
         self.add_msg("Система", welcome_txt, is_ai=False)
         return root
 
+    def _detect_network_fast(self):
+        online = False
+        for host, port in (("https://groq.com", 443), ("1.1.1.1", 53)):
+            try:
+                with socket.create_connection((host, port), timeout=0.5):
+                    online = True
+                    break
+            except Exception:
+                continue
+        self.net_online = online
+        target = "auto" if online else "offline_books"
+        if self.cfg.get("selected_provider") != target:
+            self.cfg["selected_provider"] = target
+            save_config(self.cfg)
+        Clock.schedule_once(lambda dt: self._rebuild_model_strip(), 0)
+
     def _get_selected_label(self):
         sel = self.cfg.get("selected_provider", "auto")
-        if sel == "auto":
-            return "Авто-ротатор (Полюса • Континенты • Зрение)"
+        if sel == "offline_books": return "Карманные Веды (Без Сети)"
+        if sel == "auto": return "Зов Небес (В Сети)"
         for p in self.providers:
-            if p.get("id") == sel:
-                return p.get("name", sel)
+            if p.get("id") == sel: return p.get("name", sel)
         return sel
 
     def _rebuild_model_strip(self):
         self.model_strip_1.clear_widgets()
-        self.model_strip_2.clear_widgets()
-        sel = self.cfg.get("selected_provider", "auto")
-
-        row1 = [
-            ("auto", "Авто-ИИ"),
-            ("groq_free", "Groq 70B"),
-            ("github_gpt4o", "GitHub 4o"),
-            ("offline_books", "База Книг"),
-        ]
-        row2 = [
-            ("hint:Космический цикл 8 Юг и языки кода", "8 Юг и Код"),
-            ("hint:22 Аркана Таро", "Таро"),
-            ("hint:ᛉᛗᛟॐѢ✡", "Руны/Знаки"),
-            ("hint:Васуки и Ананта-Шеша", "Васуки"),
-        ]
-
-        for pid, short_title in row1:
-            active = (pid == sel)
-            bg = (0.24, 0.52, 0.34, 1) if active else (0.32, 0.24, 0.20, 1)
-            btn = InstantButton(text=short_title, font_name=FONT_FILE, font_size=dp(10), bold=active, color=INK_LIGHT, bg_color=bg)
+        is_off = (self.cfg.get("selected_provider", "auto") == "offline_books")
+        for pid, title, act in (("auto", "✦ Зов Небес (В Сети)", not is_off), ("offline_books", "☀ Карманные Веды (Без Сети)", is_off)):
+            bg = (0.22, 0.50, 0.34, 1) if act else (0.36, 0.24, 0.18, 1)
+            btn = InstantButton(text=title, font_name=FONT_FILE, font_size=dp(11.5), bold=act, color=INK_LIGHT, bg_color=bg)
             btn.bind(on_release=lambda *a, x=pid: self._select_provider(x))
             self.model_strip_1.add_widget(btn)
 
-        for pid, short_title in row2:
-            active = (pid == sel)
-            bg = (0.24, 0.52, 0.34, 1) if active else (0.32, 0.24, 0.20, 1)
-            btn = InstantButton(text=short_title, font_name=FONT_FILE, font_size=dp(10), bold=active, color=INK_LIGHT, bg_color=bg)
-            btn.bind(on_release=lambda *a, x=pid: self._select_provider(x))
-            self.model_strip_2.add_widget(btn)
     def _select_provider(self, pid):
-        if pid.startswith("hint:"):
-            self.entry.text = pid.split(":", 1)[1]
-            self.send_message()
-            return
         self.cfg["selected_provider"] = pid
         save_config(self.cfg)
         self._rebuild_model_strip()
-        lbl = "Автономная база книг" if pid == "offline_books" else self._get_selected_label()
-        self.add_msg("Система", f"Режим: {lbl} ✦", is_ai=False)
+        self.add_msg("Система", f"Выбран путь: {self._get_selected_label()} ✦", is_ai=False)
+
+    def save_chat_to_file(self):
+        lines = []
+        for m in self.history:
+            if m.get("role") == "system": continue
+            who = "Вопрос" if m.get("role") == "user" else "Свет твой Зеркальце"
+            cnt = m.get("content", "")
+            if isinstance(cnt, list):
+                cnt = "\n".join(x.get("text", "") for x in cnt if isinstance(x, dict) and x.get("type") == "text")
+            if str(cnt).strip(): lines.append(f"=== {who} ===\n{str(cnt).strip()}")
+        if not lines and getattr(self, "last_ai_reply", ""):
+            lines.append(f"=== Свет твой Зеркальце ===\n{self.last_ai_reply}")
+        if not lines:
+            self.add_msg("Система", "Пока нечего сохранять — задай вопрос Зеркальцу ✦", is_ai=False)
+            return
+        dl = "/storage/emulated/0/Download" if (platform == "android" and os.path.exists("/storage/emulated/0/Download")) else WORK_DIR
+        try:
+            os.makedirs(dl, exist_ok=True)
+            fn = f"Zerkalce_{datetime.now().strftime('%Y%m%d_%H%M%S')}.txt"
+            with open(os.path.join(dl, fn), "w", encoding="utf-8") as f: f.write("\n\n".join(lines) + "\n")
+            self.add_msg("Система", f"Сохранено в Загрузки:\n{fn} ✓", is_ai=False)
+        except Exception as e:
+            self.add_msg("Система", f"Ошибка сохранения: {e}", is_ai=False)
 
     def _sync_providers_bg(self, notify=False):
         url = self.cfg.get("providers_url", GITHUB_PROVIDERS_URL).strip()
@@ -533,7 +551,7 @@ class SkyDaTApp(App):
                 self.root_box.remove_widget(self.drawer)
             self.drawer_open = False
         else:
-            self.drawer.height = dp(228)
+            self.drawer.height = dp(204)
             self.drawer.opacity = 1
             self.drawer.disabled = False
             if not self.drawer.parent:
@@ -552,7 +570,7 @@ class SkyDaTApp(App):
         self.chat_box.clear_widgets()
         self.history = [{"role": "system", "content": self.cfg["system_prompt"]}]
         self.clear_attachment()
-        self.add_msg("Система", "Поток обновлён. Чистый лист готов к творению ✦", is_ai=False)
+        self.add_msg("Система", "Зеркальце очищено. Задавай новый вопрос ✦", is_ai=False)
 
     def clear_attachment(self):
         self.attached_file = None
@@ -676,15 +694,26 @@ class SkyDaTApp(App):
     def notify(self, msg):
         self.add_msg("Система", msg, is_ai=False)
 
+    def _strip_repeat_greeting(self, text):
+        import re as _re
+        cleaned = _re.sub(
+            r"^(?:[☀✦☯❖★☽♥\s]*)(?:намаскарам(?:\s+да\s+здравствуй)?|здравствуй(?:те)?|привет(?:ствую)?|добрый\s+(?:день|вечер|утро)|доброго\s+времени\s+суток|салют|здравия)[,!\.\s—–-]*",
+            "",
+            text.strip(),
+            flags=_re.IGNORECASE,
+        ).strip()
+        if cleaned and cleaned[0].islower():
+            cleaned = cleaned[0].upper() + cleaned[1:]
+        return cleaned or text.strip()
+
     def add_msg(self, sender, text, is_ai=False):
-        card = make_card(
-            sender=sender,
-            text=text,
-            is_ai=is_ai,
-            notify_fn=self.notify,
-        )
+        if is_ai:
+            text = self._strip_repeat_greeting(text)
+            self.last_ai_reply = text
+        card = make_card(sender=sender, text=text, is_ai=is_ai, notify_fn=self.notify)
         self.chat_box.add_widget(card, index=len(self.chat_box.children))
-        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 1), 0.08)
+        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 1.0), 0.05)
+        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 1.0), 0.18)
 
     def show_ai_dialog(self):
         root_box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(8))
@@ -1002,8 +1031,12 @@ class SkyDaTApp(App):
             has_image = self._has_image_in_recent_history(self.history[-1:])
 
             pool = [p for p in ordered if p.get("vision", False)] if has_image else ordered
+            last_q_raw = next((m.get("content", "") for m in reversed(self.history) if m.get("role") == "user"), "")
+            last_q_text = " ".join(x.get("text", "") for x in last_q_raw if isinstance(x, dict) and x.get("type") == "text").strip() if isinstance(last_q_raw, list) else str(last_q_raw).strip()
             if sel == "offline_books":
-                Clock.schedule_once(lambda dt: self._finish_ai(search_offline(str(last_u)), "База Книг"), 0.05)
+                off_reply = search_offline(last_q_text)
+                self.history.append({"role": "assistant", "content": off_reply})
+                Clock.schedule_once(lambda dt: self.add_msg("Зеркальце • Карманные Веды", off_reply, is_ai=True))
                 return
             if sel != "auto":
                 chosen = [p for p in pool if p.get("id") == sel]
@@ -1016,7 +1049,13 @@ class SkyDaTApp(App):
             used_name = ""
             errors = []
 
-            for prov in candidates:
+            if not getattr(self, "net_online", True) and sel == "auto":
+                try:
+                    with socket.create_connection(("https://groq.com", 443), timeout=0.5):
+                        self.net_online = True
+                except Exception:
+                    self.net_online = False
+            for prov in (candidates if getattr(self, "net_online", True) else []):
                 try:
                     reply_clean = self._query_one_provider(prov, has_image=has_image)
                     used_name = prov.get("name", prov.get("id", "ИИ"))
