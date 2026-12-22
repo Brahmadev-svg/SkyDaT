@@ -712,8 +712,8 @@ class SkyDaTApp(App):
             self.last_ai_reply = text
         card = make_card(sender=sender, text=text, is_ai=is_ai, notify_fn=self.notify)
         self.chat_box.add_widget(card, index=len(self.chat_box.children))
-        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 1.0), 0.05)
-        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 1.0), 0.18)
+        for delay in (0.05, 0.2, 0.45):
+            Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 1.0), delay)
 
     def show_ai_dialog(self):
         root_box = BoxLayout(orientation="vertical", spacing=dp(6), padding=dp(8))
@@ -773,7 +773,8 @@ class SkyDaTApp(App):
             if p.get("requires_key", True):
                 kinp = TextInput(
                     text=ukeys.get(pid, p.get("api_key", "")),
-                    hint_text="Вставь ключ",
+                    hint_text="Ключ скрыт",
+                    password=True,
                     font_name=FONT_FILE,
                     font_size=dp(11.5),
                     multiline=False,
@@ -1064,16 +1065,8 @@ class SkyDaTApp(App):
                     errors.append(f"{prov.get('name', prov.get('id'))}: {e}")
 
             if not reply_clean:
-                last_q = next((m.get("content", "") for m in reversed(self.history) if m.get("role") == "user"), "")
-                q_str = str(last_q).lower()
-                is_net_err = any("Connection" in e or "Timeout" in e or "NameResolution" in e for e in errors)
-                if is_net_err or "по книге" in q_str or "из книг" in q_str:
-                    off_ans = search_offline(str(last_q))
-                    if off_ans:
-                        reply_clean = off_ans
-                        used_name = "Автономная база (без сети)"
-                if not reply_clean:
-                    raise RuntimeError("Не удалось получить ответ от ИИ. Проверьте ключ или интернет:\n" + "\n".join(errors[:3]))
+                detail = errors[0] if errors else "Нет связи с небесными узлами"
+                raise RuntimeError(f"Зов Небес временно недоступен ({detail}). Переключись на «Карманные Веды» или проверь сеть.")
 
             self.history.append({"role": "assistant", "content": reply_clean})
             sender_tag = f"АС • {used_name.split('(')[0].strip()}"

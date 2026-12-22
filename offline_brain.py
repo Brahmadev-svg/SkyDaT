@@ -14,6 +14,9 @@ STOP_WORDS = {
 }
 
 LIVE_DIALOG = [
+    ({"что в базе", "имеется в базе", "состав базы", "какие книги", "сколько книг", "список книг", "оглавление"}, [
+        "__DB_SUMMARY__"
+    ]),
     ({"базу", "книг", "книги", "библиотека", "загрузил", "найти информацию", "не спрашивал", "просто спросил"}, [
         "☀ Да, вся твоя библиотека из 8237 глав подключена и работает мгновенно даже без сети. Просто напиши 1–2 ключевых слова по нужной теме — и я соберу ответ из книг.",
         "✦ Понял тебя! Когда захочешь достать знания из загруженных книг — просто назови тему своими словами, а на обычные вопросы я отвечу так, без поиска по страницам."
@@ -115,13 +118,26 @@ def import_folder_texts(folder_path, tags="летопись", db_path=None):
                 except Exception: pass
     return cnt
 
+def _db_summary():
+    try:
+        con = sqlite3.connect(init_offline_db())
+        total = con.execute("SELECT COUNT(*) FROM articles").fetchone()[0]
+        rows = con.execute("SELECT DISTINCT substr(title, 1, instr(title || ' [', ' [') - 1) FROM articles LIMIT 25").fetchall()
+        con.close()
+        books = ", ".join(r[0] for r in rows if r[0])
+        return f"☀ В Карманных Ведах сейчас хранится {total} глав.\n• Основные свитки: {books}.\n• Также встроены: 24 руны Футарка, 22 Аркана Таро и цикл 8 Юг.\nНазови любую тему или слово — найду по сути!"
+    except Exception:
+        return "☀ В Карманных Ведах подключена библиотека свитков, 24 руны Футарка, 22 Аркана Таро и цикл 8 Юг."
+
 def _check_live_dialog(query):
     clean = re.sub(r"[^\w\sёЁ-]", " ", (query or "").lower()).strip()
     clean = re.sub(r"\s+", " ", clean)
     if not clean: return "☀ Я здесь. Скажи слово или задай вопрос — отвечу по сути."
     for triggers, replies in LIVE_DIALOG:
         for t in triggers:
-            if clean == t or f" {t} " in f" {clean} ": return random.choice(replies)
+            if clean == t or f" {t} " in f" {clean} ":
+                ans = random.choice(replies)
+                return _db_summary() if ans == "__DB_SUMMARY__" else ans
     return None
 
 def _clean_text_noise(text):
