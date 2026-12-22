@@ -47,6 +47,8 @@ _K1 = (KEY_1_GITHUB[0] + KEY_1_GITHUB[1]).strip()
 
 
 _K2 = (KEY_2_GROQ[0] + KEY_2_GROQ[1]).strip()
+KEY_4_POLLI = ("sk_kLc", "dOjqkYmw5Crs9QX8qZG4vSz4ANi4j")
+_K4 = (KEY_4_POLLI[0] + KEY_4_POLLI[1]).strip()
 
 
 BG_PAGE = (0.961, 0.941, 0.894, 1)
@@ -81,12 +83,14 @@ BUILTIN_PROVIDERS = [
     {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
     {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": _U_GROQ, "model": "llama-3.3-70b-versatile", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
     {"id": "github_gpt4o", "name": "GitHub GPT-4o-mini (Ключ ghp)", "url": _U_GH, "model": "openai/gpt-4o-mini", "api_key": _K1, "requires_key": True, "vision": True, "timeout": 28, "priority": 2},
-    {"id": "pollinations_free", "name": "Глобальный Узел • Зрение + Чат", "url": _U_POLL, "model": "openai", "api_key": "dummy", "requires_key": False, "vision": True, "timeout": 28, "priority": 3},
+    {"id": "gemini_free", "name": "Google Gemini 2.5 Flash (Ключ AIza)", "url": "https://googleapis.com", "model": "gemini-2.5-flash", "api_key": "", "requires_key": True, "vision": True, "timeout": 28, "priority": 3},
+    {"id": "openrouter_free", "name": "OpenRouter Free (Ключ sk-or)", "url": "https://openrouter.ai", "model": "openrouter/free", "api_key": "", "requires_key": True, "vision": False, "timeout": 28, "priority": 4},
+    {"id": "pollinations_free", "name": "Pollinations • Зрение + Чат (Ключ)", "url": _U_POLL, "model": "openai", "api_key": _K4, "requires_key": False, "vision": True, "timeout": 24, "priority": 5},
     {"id": "llm7_vision", "name": "LLM7 Vision • Орбитальный", "url": _U_LLM7, "model": "openai/gpt-4o-mini", "api_key": "unused", "requires_key": False, "vision": True, "timeout": 28, "priority": 4},
     {"id": "arctic_node", "name": "Арктика • Qwen-32B", "url": _U_OVH, "model": "Qwen2.5-Coder-32B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 5},
     {"id": "antarctica_node", "name": "Антарктида • Llama-70B", "url": _U_OVH, "model": "Meta-Llama-3_3-70B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 6},
     {"id": "iceland_node", "name": "Исландия • Mistral", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 7},
-    {"id": "tibet_qwen", "name": "Тибет • Qwen-2.5", "url": _U_POLL, "model": "qwen-coder", "api_key": "dummy", "requires_key": False, "vision": False, "timeout": 22, "priority": 8},
+    {"id": "tibet_qwen", "name": "Тибет • Qwen-2.5", "url": _U_POLL, "model": "qwen-coder", "api_key": _K4, "requires_key": False, "vision": False, "timeout": 22, "priority": 8},
     {"id": "india_deepseek", "name": "Индия • DeepSeek-R1", "url": _U_LLM7, "model": "deepseek-r1", "api_key": "unused", "requires_key": False, "vision": False, "timeout": 10, "priority": 90},
     {"id": "bulgaria_mistral", "name": "Европа • Nemo", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 10},
     {"id": "peru_node", "name": "Перу • Kilo", "url": _U_KILO, "model": "kilo-auto/free", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 11},
@@ -752,7 +756,7 @@ class SkyDaTApp(App):
         ukeys = self.cfg.get("user_keys", {})
 
         for p in self.providers:
-            if p.get("id") in ("horde_volunteers", "groq_vision"):
+            if p.get("id") == "groq_vision":
                 continue
             pid = p.get("id", "")
             pname = p.get("name", pid)
@@ -984,7 +988,7 @@ class SkyDaTApp(App):
         ukeys = self.cfg.get("user_keys", {})
         raw_r64 = prov.get("api_key_rev64", "").strip()
         shared_k = base64.b64decode(raw_r64).decode("utf-8")[::-1] if raw_r64 else prov.get("api_key", "")
-        emb_k = _K1 if pid == "github_gpt4o" else (_K2 if pid in ("groq_free", "groq_key", "groq_vision") else "")
+        emb_k = _K1 if pid == "github_gpt4o" else (_K2 if pid in ("groq_free", "groq_key", "groq_vision") else (_K4 if pid in ("pollinations_free", "tibet_qwen") else ""))
         key = (ukeys.get(pid) or (ukeys.get("groq_free") if pid == "groq_vision" else "") or emb_k or shared_k or "").strip()
 
         if prov.get("requires_key", True) and not key:
@@ -1011,7 +1015,7 @@ class SkyDaTApp(App):
             "messages": msgs,
             "temperature": 0.4 if has_image else 0.7,
         }
-        if pid in ("llm7_vision", "tibet_qwen", "india_deepseek", "arctic_node", "antarctica_node", "iceland_node", "bulgaria_mistral", "peru_node", "horde_volunteers"):
+        if pid in ("llm7_vision", "india_deepseek", "arctic_node", "antarctica_node", "iceland_node", "bulgaria_mistral", "peru_node"):
             raise RuntimeError("Шлюз отключён")
         r = self._call_endpoint(url, key, payload, timeout=timeout)
         body = (r.text or "").strip()
