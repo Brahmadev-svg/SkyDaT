@@ -845,65 +845,60 @@ class SkyDaTApp(App):
         pop.open()
     def send_message(self):
         raw = self.entry.text.strip()
-        if not raw and not self.attached_file:
+        att_path = self.attached_file if (self.attached_file and os.path.exists(self.attached_file)) else None
+        if not raw and not att_path:
             return
         self.entry.text = ""
+        if att_path:
+            self.clear_attachment()
 
-        display_msg = raw
+        disp = (raw + (f"\n[Вложение: {os.path.basename(att_path)}]" if att_path else "")).strip()
+        self.add_msg("Ты", disp, is_ai=False)
+        self.btn_send.disabled = True
+        threading.Thread(target=self._prepare_and_work, args=(raw, att_path), daemon=True).start()
+
+    def _prepare_and_work(self, raw, att_path):
         user_content = []
         if raw:
             user_content.append({"type": "text", "text": raw})
-        elif self.attached_file:
-            user_content.append({
-                "type": "text",
-                "text": "Внимательно изучи приложенный материал, точно прочитай весь текст на нём и дай подробный разбор по сути.",
-            })
+        elif att_path:
+            user_content.append({"type": "text", "text": "Внимательно изучи приложенный материал, точно прочитай весь текст на нём и дай подробный разбор по сути."})
 
-        if self.attached_file and os.path.exists(self.attached_file):
-            fname = os.path.basename(self.attached_file)
+        if att_path and os.path.exists(att_path):
+            fname = os.path.basename(att_path)
             ext = os.path.splitext(fname)[1].lower()
             if ext in (".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp"):
                 try:
-                    data_url = _prepare_image_data_url(self.attached_file)
+                    data_url = _prepare_image_data_url(att_path)
                     user_content.append({"type": "image_url", "image_url": {"url": data_url}})
-                    display_msg = (display_msg + f"\n[Изображение: {fname}]").strip()
                 except Exception as e:
-                    display_msg = (display_msg + f"\n[Ошибка фото: {e}]").strip()
+                    Clock.schedule_once(lambda dt, err=e: self.add_msg("Система", f"Ошибка фото: {err}", is_ai=False))
             elif ext == ".pdf":
                 try:
-                    pdf_txt, scan_urls, total_p = _extract_pdf_payload(self.attached_file)
+                    pdf_txt, scan_urls, total_p = _extract_pdf_payload(att_path)
                     if pdf_txt:
-                        user_content.append({"type": "text", "text": f"Текст из PDF-документа {fname} ({total_p} стр.):\n```\n{pdf_txt}\n```"})
-                        display_msg = (display_msg + f"\n[PDF: {fname}, {total_p} стр.]").strip()
+                        user_content.append({"type": "text", "text": f"Текст PDF {fname} ({total_p} стр.):\n```\n{pdf_txt}\n```"})
                     elif scan_urls:
-                        user_content.append({"type": "text", "text": f"PDF-документ {fname} ({total_p} стр.) состоит из сканов. Распознай текст со страниц и ответь по содержанию:"})
+                        user_content.append({"type": "text", "text": f"PDF-скан {fname} ({total_p} стр.). Распознай текст и ответь:"})
                         for surl in scan_urls:
                             user_content.append({"type": "image_url", "image_url": {"url": surl}})
-                        display_msg = (display_msg + f"\n[PDF-скан: {fname}, распознаётся {len(scan_urls)} из {total_p} стр.]").strip()
-                    else:
-                        display_msg = (display_msg + f"\n[PDF {fname}: не удалось извлечь текст или изображения]").strip()
                 except Exception as e:
-                    display_msg = (display_msg + f"\n[Ошибка PDF: {e}]").strip()
+                    Clock.schedule_once(lambda dt, err=e: self.add_msg("Система", f"Ошибка PDF: {err}", is_ai=False))
             else:
                 try:
-                    with open(self.attached_file, "r", encoding="utf-8", errors="replace") as f:
-                        file_txt = f.read(28000)
-                    user_content.append({"type": "text", "text": f"Содержимое файла {fname}:\n```\n{file_txt}\n```"})
-                    display_msg = (display_msg + f"\n[Файл: {fname}]").strip()
+                    with open(att_path, "r", encoding="utf-8", errors="replace") as f:
+                        file_txt = f.read(24000)
+                    user_content.append({"type": "text", "text": f"Файл {fname}:\n```\n{file_txt}\n```"})
                 except Exception as e:
-                    display_msg = (display_msg + f"\n[Ошибка файла: {e}]").strip()
-            self.clear_attachment()
+                    Clock.schedule_once(lambda dt, err=e: self.add_msg("Система", f"Ошибка файла: {err}", is_ai=False))
 
-        self.add_msg("Ты", display_msg, is_ai=False)
         has_media = any(isinstance(x, dict) and x.get("type") == "image_url" for x in user_content)
         if has_media:
             self.history.append({"role": "user", "content": user_content})
         else:
-            joined_txt = "\n\n".join(x.get("text", "") for x in user_content if isinstance(x, dict)).strip()
-            self.history.append({"role": "user", "content": joined_txt or display_msg})
-
-        self.btn_send.disabled = True
-        threading.Thread(target=self._worker, daemon=True).start()
+            joined = "\n\n".join(x.get("text", "") for x in user_content if isinstance(x, dict)).strip()
+            self.history.append({"role": "user", "content": joined or raw or "Вложение"})
+        self._worker()
 
     def _has_image_in_recent_history(self, msgs):
         for m in msgs:
