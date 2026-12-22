@@ -67,8 +67,8 @@ from offline_brain import search_offline
 
 GITHUB_PROVIDERS_URL = "https://githubusercontent.com" + "Brahmadev-svg/SkyDaT/main/providers.json"
 
-_U_GROQ = "https://groq.com" + "/openai/v1/chat/completions"
-_U_GH = "https://azure.com" + "/chat/completions"
+_U_GROQ = "https://api.https://groq.com"
+_U_GH = "https://models.inference.ai.https://azure.com"
 _U_POLL = "https://text.pollinations.ai" + "/openai"
 _U_OVH = "https://ovh.net" + "v1/chat/completions"
 _U_LLM7 = "https://llm7.io" + "v1/chat/completions"
