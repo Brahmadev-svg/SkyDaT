@@ -84,7 +84,7 @@ BUILTIN_PROVIDERS = [
     {"id": "antarctica_node", "name": "Антарктида • Llama-70B", "url": _U_OVH, "model": "Meta-Llama-3_3-70B-Instruct", "api_key": "", "requires_key": False, "vision": False, "timeout": 24, "priority": 6},
     {"id": "iceland_node", "name": "Исландия • Mistral", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 7},
     {"id": "tibet_qwen", "name": "Тибет • Qwen-2.5", "url": _U_POLL, "model": "qwen-coder", "api_key": "dummy", "requires_key": False, "vision": False, "timeout": 22, "priority": 8},
-    {"id": "india_deepseek", "name": "Индия • DeepSeek-R1", "url": _U_LLM7, "model": "deepseek-r1", "api_key": "unused", "requires_key": False, "vision": False, "timeout": 25, "priority": 0},
+    {"id": "india_deepseek", "name": "Индия • DeepSeek-R1", "url": _U_LLM7, "model": "deepseek-r1", "api_key": "unused", "requires_key": False, "vision": False, "timeout": 10, "priority": 90},
     {"id": "bulgaria_mistral", "name": "Европа • Nemo", "url": _U_OVH, "model": "Mistral-Nemo-Instruct-2407", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 10},
     {"id": "peru_node", "name": "Перу • Kilo", "url": _U_KILO, "model": "kilo-auto/free", "api_key": "", "requires_key": False, "vision": False, "timeout": 22, "priority": 11},
     {"id": "horde_volunteers", "name": "AI Horde • Всемирная сеть", "url": _U_HORDE, "models_url": _U_HORDE_M, "model": "auto", "api_key": "0000000000", "requires_key": False, "vision": False, "timeout": 75, "priority": 99},
@@ -125,13 +125,11 @@ def load_config():
             cfg.update({k: v for k, v in data.items() if v is not None})
             if not isinstance(cfg.get("user_keys"), dict):
                 cfg["user_keys"] = {}
-            if _K1 and not cfg["user_keys"].get("github_gpt4o"):
+            if _K1:
                 cfg["user_keys"]["github_gpt4o"] = _K1
             if _K2:
-                if not cfg["user_keys"].get("groq_free"):
-                    cfg["user_keys"]["groq_free"] = _K2
-                if not cfg["user_keys"].get("groq_vision"):
-                    cfg["user_keys"]["groq_vision"] = _K2
+                cfg["user_keys"]["groq_free"] = _K2
+                cfg["user_keys"]["groq_vision"] = _K2
             return cfg
     except Exception:
         pass
@@ -975,7 +973,7 @@ class SkyDaTApp(App):
             "messages": msgs,
             "temperature": 0.4 if has_image else 0.7,
         }
-        if pid in ("llm7_vision", "tibet_qwen", "india_deepseek"):
+        if pid in ("llm7_vision", "tibet_qwen", "india_deepseek", "arctic_node", "antarctica_node", "iceland_node", "bulgaria_mistral", "peru_node", "horde_volunteers"):
             raise RuntimeError("Шлюз отключён")
         r = self._call_endpoint(url, key, payload, timeout=timeout)
         body = (r.text or "").strip()

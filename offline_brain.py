@@ -132,7 +132,7 @@ def _clean_text_noise(text):
     text = re.sub(r"\bКОММЕНТАРИЙ:\s*", "", text)
     return re.sub(r"\s+", " ", text).strip()
 
-def _extract_snippet(body, stems, max_len=650):
+def _extract_snippet(body, stems, max_len=1150):
     text = _clean_text_noise(body)
     if len(text) <= max_len: return text
     low = text.lower()
@@ -153,7 +153,7 @@ def _extract_snippet(body, stems, max_len=650):
     if snippet and snippet[-1] not in ".!?": snippet += "."
     return snippet
 
-def search_offline(query, limit=2):
+def search_offline(query, limit=4):
     talk = _check_live_dialog(query)
     if talk: return talk
     q_low = (query or "").lower().strip()
@@ -178,9 +178,9 @@ def search_offline(query, limit=2):
     if not scored: return "☽ Прямо об этом в моих страницах не сказано. Попробуй назвать тему 1–2 простыми словами — посмотрим глубже."
     scored.sort(key=lambda x: x[0], reverse=True)
     parts, sources, used = [], [], set()
-    for _, title, body in scored[:limit + 2]:
+    for _, title, body in scored[:limit + 4]:
         clean_title = title.split(" [Ч.")[0].strip()
-        snippet = _extract_snippet(body, stems, max_len=660 if not parts else 540)
+        snippet = _extract_snippet(body, stems, max_len=1200 if not parts else 950)
         sig = snippet[:60].lower()
         if len(snippet) < 40 or sig in used: continue
         used.add(sig)
@@ -191,5 +191,12 @@ def search_offline(query, limit=2):
     is_how = any(w in q_low for w in ("как ", "сделать", "развести", "очистить", "построить", "найти", "выжить", "собрать", "лечить"))
     intro = random.choice(INTROS_HOW if is_how else INTROS_DEEP)
     outro = random.choice(OUTROS)
-    story = f"{intro}\n\n{parts[0]}\n\n{outro}" if len(parts) == 1 else f"{intro}\n\n{parts[0]}\n\n{random.choice(BRIDGES)}\n{parts[1]}\n\n{outro}"
+    if len(parts) == 1:
+        body_text = parts[0]
+    else:
+        chunks = [parts[0]]
+        for p_item in parts[1:]:
+            chunks.append(f"{random.choice(BRIDGES)}\n{p_item}")
+        body_text = "\n\n".join(chunks)
+    story = f"{intro}\n\n{body_text}\n\n{outro}"
     return f"{story}\n\n— Из памяти: {' ❖ '.join(sources)}"
