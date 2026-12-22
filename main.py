@@ -67,8 +67,8 @@ from offline_brain import search_offline
 
 GITHUB_PROVIDERS_URL = "https://githubusercontent.com" + "Brahmadev-svg/SkyDaT/main/providers.json"
 
-_U_GROQ = "https://api.https://groq.com"
-_U_GH = "https://models.inference.ai.https://azure.com"
+_U_GROQ = "https://api.groq.com/openai/v1/chat/completions"
+_U_GH = "https://models.inference.ai.azure.com/chat/completions"
 _U_POLL = "https://text.pollinations.ai" + "/openai"
 _U_OVH = "https://ovh.net" + "v1/chat/completions"
 _U_LLM7 = "https://llm7.io" + "v1/chat/completions"
@@ -404,7 +404,8 @@ class SkyDaTApp(App):
             multiline=True,
             padding=[dp(6), dp(6), dp(6), dp(6)],
         )
-        self.entry.bind(text=self._on_entry_text)
+        self.entry.multiline = False
+        self.entry.bind(text=self._on_entry_text, on_text_validate=lambda *a: self.send_message())
 
         btn_glyph = InstantButton(text="Ѣ☀", font_name=FONT_FILE, font_size=dp(15), bold=True, color=INK_LIGHT, bg_color=(0.55, 0.34, 0.16, 1), size_hint=(None, None), size=(dp(44), dp(52)))
         btn_glyph.bind(on_release=lambda *a: self.toggle_drawer())
@@ -458,15 +459,15 @@ class SkyDaTApp(App):
 
         row1 = [
             ("auto", "Авто-ИИ"),
-            ("arctic_node", "Арктика"),
-            ("antarctica_node", "Антарктида"),
-            ("iceland_node", "Исландия"),
+            ("groq_free", "Groq 70B"),
+            ("github_gpt4o", "GitHub 4o"),
+            ("offline_books", "База Книг"),
         ]
         row2 = [
-            ("tibet_qwen", "Тибет"),
-            ("india_deepseek", "Индия"),
-            ("bulgaria_mistral", "Европа"),
-            ("peru_node", "Перу"),
+            ("hint:Космический цикл 8 Юг и языки кода", "8 Юг и Код"),
+            ("hint:22 Аркана Таро", "Таро"),
+            ("hint:ᛉᛗᛟॐѢ✡", "Руны/Знаки"),
+            ("hint:Васуки и Ананта-Шеша", "Васуки"),
         ]
 
         for pid, short_title in row1:
@@ -483,10 +484,15 @@ class SkyDaTApp(App):
             btn.bind(on_release=lambda *a, x=pid: self._select_provider(x))
             self.model_strip_2.add_widget(btn)
     def _select_provider(self, pid):
+        if pid.startswith("hint:"):
+            self.entry.text = pid.split(":", 1)[1]
+            self.send_message()
+            return
         self.cfg["selected_provider"] = pid
         save_config(self.cfg)
         self._rebuild_model_strip()
-        self.add_msg("Система", f"Выбран узел: {self._get_selected_label()} ✦", is_ai=False)
+        lbl = "Автономная база книг" if pid == "offline_books" else self._get_selected_label()
+        self.add_msg("Система", f"Режим: {lbl} ✦", is_ai=False)
 
     def _sync_providers_bg(self, notify=False):
         url = self.cfg.get("providers_url", GITHUB_PROVIDERS_URL).strip()
@@ -996,6 +1002,9 @@ class SkyDaTApp(App):
             has_image = self._has_image_in_recent_history(self.history[-1:])
 
             pool = [p for p in ordered if p.get("vision", False)] if has_image else ordered
+            if sel == "offline_books":
+                Clock.schedule_once(lambda dt: self._finish_ai(search_offline(str(last_u)), "База Книг"), 0.05)
+                return
             if sel != "auto":
                 chosen = [p for p in pool if p.get("id") == sel]
                 rest = [p for p in pool if p.get("id") != sel]

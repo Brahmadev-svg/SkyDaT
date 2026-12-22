@@ -4,7 +4,7 @@
     {
       "id": "groq_free",
       "name": "Groq Llama-3.3 70B (Ключ gsk)",
-      "url": "https://api.https://groq.com",
+      "url": "https://api.groq.com/openai/v1/chat/completions",
       "model": "llama-3.3-70b-versatile",
       "api_key": "",
       "requires_key": true,
@@ -15,7 +15,7 @@
     {
       "id": "groq_vision",
       "name": "Groq Llama-4 Scout Vision (Ключ gsk)",
-      "url": "https://api.https://groq.com",
+      "url": "https://api.groq.com/openai/v1/chat/completions",
       "model": "meta-llama/llama-4-scout-17b-16e-instruct",
       "api_key": "",
       "requires_key": true,
@@ -27,7 +27,7 @@
     {
       "id": "github_gpt4o",
       "name": "GitHub GPT-4o-mini (Ключ ghp)",
-      "url": "https://models.inference.ai.https://azure.com",
+      "url": "https://models.inference.ai.azure.com/chat/completions",
       "model": "gpt-4o-mini",
       "api_key": "",
       "requires_key": true,
