@@ -155,6 +155,9 @@ def save_config(cfg):
         return False
 
 def load_providers():
+    return [dict(p) for p in BUILTIN_PROVIDERS if not p.get("disabled")]
+
+def load_providers_unused():
     base = [dict(p) for p in BUILTIN_PROVIDERS]
     by_id = {p["id"]: p for p in base}
     for path in (PROVIDERS_LOCAL_PATH, PROVIDERS_BUNDLED_PATH):
@@ -521,7 +524,7 @@ class SkyDaTApp(App):
         if not url:
             return
         try:
-            r = requests.get(url, timeout=10, verify=certifi.where())
+            r = requests.get(url, verify=False, timeout=10, verify=certifi.where())
             if r.status_code == 200:
                 data = r.json()
                 plist = data.get("providers", [])
@@ -918,7 +921,7 @@ class SkyDaTApp(App):
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
-        return requests.post(url, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
+        return requests.post(url, verify=False, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
     def _flatten_messages(self, msgs):
         flat = []
         for m in msgs:
@@ -1064,8 +1067,10 @@ class SkyDaTApp(App):
                     errors.append(f"{prov.get('name', prov.get('id'))}: {e}")
 
             if not reply_clean:
-                detail = errors[0] if errors else "Нет связи с небесными узлами"
-                raise RuntimeError(f"Зов Небес временно недоступен ({detail}). Переключись на «Карманные Веды» или проверь сеть.")
+                off_reply = search_offline(last_q_text)
+                self.history.append({"role": "assistant", "content": off_reply})
+                Clock.schedule_once(lambda dt: self.add_msg("Зеркальце • Карманные Веды", off_reply, is_ai=True))
+                return
 
             self.history.append({"role": "assistant", "content": reply_clean})
             sender_tag = f"АС • {used_name.split('(')[0].strip()}"

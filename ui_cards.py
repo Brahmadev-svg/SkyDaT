@@ -130,6 +130,7 @@ class SelectableText(TextInput):
         kwargs.setdefault("use_handles", True)
         kwargs.setdefault("selection_color", (0.85, 0.55, 0.25, 0.45))
         kwargs.setdefault("cursor_color", (0.54, 0.20, 0.14, 1))
+        if "text" in kwargs and kwargs["text"] in _GLYPH_PATCH: kwargs["text"] = _GLYPH_PATCH[kwargs["text"]]
         super().__init__(**kwargs)
 
     def on_touch_down(self, touch):
