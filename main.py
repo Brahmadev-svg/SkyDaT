@@ -1084,6 +1084,13 @@ class SkyDaTApp(App):
 if __name__ == "__main__":
     try:
         SkyDaTApp().run()
+    except Exception as _e:
+        import traceback
+        open("/storage/emulated/0/Download/skydat_crash.log", "w").write(traceback.format_exc())
+        raise
+if False:
+    try:
+        SkyDaTApp().run()
     except Exception:
         err = traceback.format_exc()
         try:
