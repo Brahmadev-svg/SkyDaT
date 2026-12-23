@@ -29,11 +29,11 @@ FONT_DEVA = _pick_sys_font([
 # DejaVuSans.ttf уже содержит кириллицу, Буквицу, Руны (вшитые через fontTools), ✡, Ψ, ♥, ☸ и др.
 TAB_BUKVITSA = [
     ("Ѣ", FONT_FILE), ("ѣ", FONT_FILE), ("Ꙁ", FONT_FILE), ("ꙋ", FONT_FILE),
-    ("Ѧ", FONT_FILE), ("Ѫ", FONT_FILE), ("Ѿ", FONT_FILE), ("ѿ", FONT_FILE),
-    ("Ѳ", FONT_FILE), ("Ѵ", FONT_FILE), ("ɣ", FONT_FILE), ("Ѡ", FONT_FILE),
+    ("ɣ", FONT_FILE), ("Ѧ", FONT_FILE), ("Ѫ", FONT_FILE), ("Ѿ", FONT_FILE),
+    ("ѿ", FONT_FILE), ("Ѳ", FONT_FILE), ("Ѵ", FONT_FILE), ("Ѡ", FONT_FILE),
     ("ѡ", FONT_FILE), ("Ѥ", FONT_FILE), ("ѥ", FONT_FILE), ("Ѭ", FONT_FILE),
     ("ѭ", FONT_FILE), ("Ѩ", FONT_FILE), ("ѩ", FONT_FILE), ("Ї", FONT_FILE),
-    ("Ѕ", FONT_FILE), ("Ѯ", FONT_FILE), ("Ѱ", FONT_FILE), ("✡", FONT_FILE),
+    ("Ѯ", FONT_FILE), ("Ѱ", FONT_FILE), ("✡", FONT_FILE), ("Ψ", FONT_FILE),
 ]
 
 TAB_RUNIC = [
@@ -153,7 +153,7 @@ def build_symbol_drawer(target_entry):
     grid_box = BoxLayout(orientation="vertical", size_hint_y=None, height="134dp", spacing=3)
 
     tabs = [
-        ("ѦЅɣѣ", FONT_FILE, TAB_BUKVITSA),
+        ("ѦꙀɣѣ", FONT_FILE, TAB_BUKVITSA),
         ("ᛉᛟᛉ", FONT_RUNIC, TAB_RUNIC),
         ("ॐ  ✡", FONT_FILE, TAB_SACRED),
     ]

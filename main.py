@@ -80,7 +80,7 @@ _U_HORDE = "https://aihorde.net" + "v1/chat/completions"
 _U_HORDE_M = "https://aihorde.net" + "v1/models"
 
 BUILTIN_PROVIDERS = [
-    {"id": "groq_vision", "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
+    {"id": "groq_vision", "disabled": True, "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
     {"id": "groq_free", "name": "Groq Llama-70B (Ключ gsk)", "url": _U_GROQ, "model": "llama-3.3-70b-versatile", "api_key": _K2, "requires_key": True, "vision": False, "timeout": 22, "priority": 1},
     {"id": "github_gpt4o", "name": "GitHub GPT-4o-mini (Ключ ghp)", "url": _U_GH, "model": "openai/gpt-4o-mini", "api_key": _K1, "requires_key": True, "vision": True, "timeout": 28, "priority": 2},
     {"id": "gemini_free", "name": "Google Gemini 2.5 Flash (Ключ AIza)", "url": "https://googleapis.com", "model": "gemini-2.5-flash", "api_key": "", "requires_key": True, "vision": True, "timeout": 28, "priority": 3},
@@ -1010,7 +1010,7 @@ class SkyDaTApp(App):
             "messages": msgs,
             "temperature": 0.4 if has_image else 0.7,
         }
-        if pid in ("llm7_vision", "india_deepseek", "arctic_node", "antarctica_node", "iceland_node", "bulgaria_mistral", "peru_node") or (pid == "groq_vision" and not has_img):
+        if pid in ("groq_vision", "llm7_vision", "india_deepseek", "arctic_node", "antarctica_node", "iceland_node", "bulgaria_mistral", "peru_node") or (pid == "groq_vision" and not has_img):
             raise RuntimeError("Шлюз отключён")
         r = self._call_endpoint(url, key, payload, timeout=timeout)
         body = (r.text or "").strip()
@@ -1055,7 +1055,7 @@ class SkyDaTApp(App):
                         self.net_online = True
                 except Exception:
                     self.net_online = False
-            for prov in (candidates if getattr(self, "net_online", True) else []):
+            for prov in candidates:
                 try:
                     reply_clean = self._query_one_provider(prov, has_image=has_image)
                     used_name = prov.get("name", prov.get("id", "ИИ"))
