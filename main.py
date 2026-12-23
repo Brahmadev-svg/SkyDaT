@@ -336,11 +336,12 @@ class StarSendButton(FloatLayout):
             self.add_widget(self.lbl)
 
     def on_touch_down(self, touch):
-        if self.collide_point(*touch.pos) and not self.disabled:
+        if not self.disabled and self.collide_point(*touch.pos):
+            touch.grab(self)
             self.opacity = 0.65
             Clock.schedule_once(lambda dt: setattr(self, "opacity", 1.0), 0.15)
             if self.on_press_cb:
-                self.on_press_cb()
+                Clock.schedule_once(lambda dt: self.on_press_cb(), 0.01)
             return True
         return super().on_touch_down(touch)
 
@@ -847,12 +848,14 @@ class SkyDaTApp(App):
         box.add_widget(btn)
         pop.open()
     def send_message(self):
-        raw = self.entry.text.strip()
-        att_path = self.attached_file if (self.attached_file and os.path.exists(self.attached_file)) else None
+        raw = (self.entry.text or "").strip()
+        cand = self.attached_file
+        att_path = cand if (cand and os.path.exists(cand)) else None
         if not raw and not att_path:
             return
+        self.entry.focus = False
         self.entry.text = ""
-        if att_path:
+        if cand:
             self.clear_attachment()
 
         disp = (raw + (f"\n[Вложение: {os.path.basename(att_path)}]" if att_path else "")).strip()
@@ -865,7 +868,8 @@ class SkyDaTApp(App):
         if raw:
             user_content.append({"type": "text", "text": raw})
         elif att_path:
-            user_content.append({"type": "text", "text": "Внимательно изучи приложенный материал, точно прочитай весь текст на нём и дай подробный разбор по сути."})
+            _bname = os.path.splitext(os.path.basename(att_path))[0].replace("_", " ").replace("-", " ")
+            user_content.append({"type": "text", "text": f"Растолкуй, что изображено на этом снимке (файл: {_bname}). Дай ясный, глубокий и точный разбор по сути."})
 
         if att_path and os.path.exists(att_path):
             fname = os.path.basename(att_path)
@@ -1037,7 +1041,10 @@ class SkyDaTApp(App):
             last_q_raw = next((m.get("content", "") for m in reversed(self.history) if m.get("role") == "user"), "")
             last_q_text = " ".join(x.get("text", "") for x in last_q_raw if isinstance(x, dict) and x.get("type") == "text").strip() if isinstance(last_q_raw, list) else str(last_q_raw).strip()
             if sel == "offline_books":
-                off_reply = search_offline(last_q_text)
+                q_off = last_q_text or "Растолкуй, что изображено на этом снимке"
+                off_reply = search_offline(q_off)
+                if not off_reply or not off_reply.strip():
+                    off_reply = f"Карманные Веды (офлайн-режим): материал принят ({q_off[:80]}). Для зрительного распознавания снимков переключись в «✦ Зов Небес (В Сети)»."
                 self.history.append({"role": "assistant", "content": off_reply})
                 Clock.schedule_once(lambda dt: self.add_msg("Зеркальце • Карманные Веды", off_reply, is_ai=True))
                 return
