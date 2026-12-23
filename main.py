@@ -282,7 +282,7 @@ class BorderFrame(BoxLayout):
     def _update_frame(self, *args):
         self.bg_rect.pos = self.pos
         self.bg_rect.size = self.size
-        bw = dp(16)
+        bw = dp(14)
         x, y, w, h = self.x, self.y, self.width, self.height
         self.top_rect.pos = (x, y + h - bw)
         self.top_rect.size = (w, bw)
@@ -337,7 +337,6 @@ class StarSendButton(FloatLayout):
 
     def on_touch_down(self, touch):
         if not self.disabled and self.collide_point(*touch.pos):
-            touch.grab(self)
             self.opacity = 0.65
             Clock.schedule_once(lambda dt: setattr(self, "opacity", 1.0), 0.15)
             if self.on_press_cb:
@@ -354,7 +353,7 @@ class SkyDaTApp(App):
         self.attached_file = None
         self.drawer_open = False
 
-        root = BorderFrame(orientation="vertical", padding=[dp(18), dp(18), dp(18), dp(18)], spacing=dp(6))
+        root = BorderFrame(orientation="vertical", padding=[dp(21), dp(21), dp(21), dp(21)], spacing=dp(6))
 
         hdr = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(4), padding=[dp(4), dp(4), dp(4), dp(4)])
         with hdr.canvas.before:
@@ -462,14 +461,14 @@ class SkyDaTApp(App):
         online = False
         for host, port in (("api.groq.com", 443), ("1.1.1.1", 53)):
             try:
-                with socket.create_connection((host, port), timeout=0.5):
+                with socket.create_connection((host, port), timeout=2.5):
                     online = True
                     break
             except Exception:
                 continue
         self.net_online = online
-        target = "auto" if online else "offline_books"
-        if self.cfg.get("selected_provider") != target:
+        if online and self.cfg.get("selected_provider") == "offline_books":
+            target = "auto"
             self.cfg["selected_provider"] = target
             save_config(self.cfg)
         Clock.schedule_once(lambda dt: self._rebuild_model_strip(), 0)
@@ -607,6 +606,7 @@ class SkyDaTApp(App):
                 intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
                 intent.addCategory(Intent.CATEGORY_OPENABLE)
                 intent.setType("*/*")
+                intent.addFlags(1)
 
                 def on_act_result(request_code, result_code, data):
                     if request_code != 4242:
@@ -1061,7 +1061,7 @@ class SkyDaTApp(App):
 
             if not getattr(self, "net_online", True) and sel == "auto":
                 try:
-                    with socket.create_connection(("api.groq.com", 443), timeout=0.5):
+                    with socket.create_connection(("api.groq.com", 443), timeout=2.5):
                         self.net_online = True
                 except Exception:
                     self.net_online = False
