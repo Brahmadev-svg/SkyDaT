@@ -68,7 +68,7 @@ SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
 CACHE_DIR = os.path.join(WORK_DIR, "cache")
 from offline_brain import search_offline
 
-GITHUB_PROVIDERS_URL = "https://githubusercontent.com-svg/SkyDaT/main/providers.json"
+GITHUB_PROVIDERS_URL = "https://raw.githubusercontent.com/Brahmadev-svg/SkyDaT/main/providers.json"
 
 _U_GROQ = "https://api.groq.com/openai/v1/chat/completions"
 _U_GH = "https://models.inference.ai.azure.com/chat/completions"
@@ -460,7 +460,7 @@ class SkyDaTApp(App):
 
     def _detect_network_fast(self):
         online = False
-        for host, port in (("https://groq.com", 443), ("1.1.1.1", 53)):
+        for host, port in (("api.groq.com", 443), ("1.1.1.1", 53)):
             try:
                 with socket.create_connection((host, port), timeout=0.5):
                     online = True
@@ -1061,7 +1061,7 @@ class SkyDaTApp(App):
 
             if not getattr(self, "net_online", True) and sel == "auto":
                 try:
-                    with socket.create_connection(("https://groq.com", 443), timeout=0.5):
+                    with socket.create_connection(("api.groq.com", 443), timeout=0.5):
                         self.net_online = True
                 except Exception:
                     self.net_online = False
