@@ -524,7 +524,7 @@ class SkyDaTApp(App):
         if not url:
             return
         try:
-            r = requests.get(url, verify=False, timeout=10, verify=certifi.where())
+            r = requests.get(url, timeout=10, verify=certifi.where())
             if r.status_code == 200:
                 data = r.json()
                 plist = data.get("providers", [])
@@ -921,7 +921,7 @@ class SkyDaTApp(App):
         }
         if api_key:
             headers["Authorization"] = f"Bearer {api_key}"
-        return requests.post(url, verify=False, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
+        return requests.post(url, headers=headers, json=payload, timeout=timeout, verify=certifi.where())
     def _flatten_messages(self, msgs):
         flat = []
         for m in msgs:
