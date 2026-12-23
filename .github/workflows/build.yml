@@ -5,6 +5,10 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+concurrency:
+  group: build-skydat
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
