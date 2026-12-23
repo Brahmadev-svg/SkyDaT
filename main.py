@@ -68,16 +68,16 @@ SEND_BTN_PATH = os.path.join(APP_DIR, "Zvezdasendbuton.png")
 CACHE_DIR = os.path.join(WORK_DIR, "cache")
 from offline_brain import search_offline
 
-GITHUB_PROVIDERS_URL = "https://githubusercontent.com" + "Brahmadev-svg/SkyDaT/main/providers.json"
+GITHUB_PROVIDERS_URL = "https://githubusercontent.com-svg/SkyDaT/main/providers.json"
 
 _U_GROQ = "https://api.groq.com/openai/v1/chat/completions"
 _U_GH = "https://models.inference.ai.azure.com/chat/completions"
 _U_POLL = "https://text.pollinations.ai" + "/openai"
-_U_OVH = "https://ovh.net" + "v1/chat/completions"
-_U_LLM7 = "https://llm7.io" + "v1/chat/completions"
-_U_KILO = "https://kilo.ai" + "api/v1/chat/completions"
-_U_HORDE = "https://aihorde.net" + "v1/chat/completions"
-_U_HORDE_M = "https://aihorde.net" + "v1/models"
+_U_OVH = "https://ovh.netchat/completions"
+_U_LLM7 = "https://llm7.iochat/completions"
+_U_KILO = "https://kilo.aichat/completions"
+_U_HORDE = "https://aihorde.netchat/completions"
+_U_HORDE_M = "https://aihorde.netmodels"
 
 BUILTIN_PROVIDERS = [
     {"id": "groq_vision", "disabled": True, "name": "Groq Vision (Llama-4 Scout)", "url": _U_GROQ, "model": "meta-llama/llama-4-scout-17b-16e-instruct", "api_key": _K2, "requires_key": True, "vision": True, "vision_only": True, "timeout": 28, "priority": 0},
